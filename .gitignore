@@ -1,0 +1,95 @@
+# Dependencies
+node_modules/
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+.env.production.local
+
+# Build outputs
+dist/
+build/
+.output/
+.next/
+out/
+*.tsbuildinfo
+
+# Frontend specific
+front-end/.vite/
+front-end/coverage/
+front-end/.wrangler/
+
+# Backend specific
+backend/node_modules/
+backend/dist/
+backend/logs/
+backend/uploads/
+backend/.output/
+
+# IDE & Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+*.sublime-workspace
+*.sublime-project
+.history/
+.vim/
+
+# OS specific
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Runtime & Temp
+node_modules/
+tmp/
+temp/
+*.log
+*.pid
+*.seed
+*.pid.lock
+lerna-debug.log*
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Database & Cache
+.cache/
+.eslintcache
+.turbo/
+
+# Testing
+coverage/
+.nyc_output/
+*.lcov
+
+# Local development
+.env.development
+.env.test
+localhost/
+debug.log
+
+# Uploads (if storing locally)
+uploads/
+public/uploads/
+
+# AI/ML artifacts
+*.model
+.ollama/
+
+# Lock files (optional - uncomment if you want to commit lock files)
+# package-lock.json
+# yarn.lock

@@ -1,0 +1,521 @@
+import { useState, useEffect } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { CarFront, Eye, Pencil, Plus, Trash2, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { EmptyState, PageHeading, VehicleStatusPill, formatRWF } from "@/components/admin/ui";
+import { RentalTypeBadge } from "@/components/RentalTypeBadge";
+import { vehiclesApi, api, type ApiVehicle } from "@/lib/api";
+import type { RentalType } from "@/data/cars";
+
+export const Route = createFileRoute("/_admin/admin/vehicles/")({
+  head: () => ({
+    meta: [
+      { title: "Vehicles — Izere Car Rental Admin" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  component: VehiclesPage,
+});
+
+type VehicleStatus = "available" | "reserved" | "active_rental" | "maintenance" | "unavailable";
+const STATUSES: VehicleStatus[] = ["available", "reserved", "active_rental", "maintenance", "unavailable"];
+
+function VehiclesPage() {
+  const qc = useQueryClient();
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<VehicleStatus | "all">("all");
+  const [editing, setEditing] = useState<ApiVehicle | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [deleting, setDeleting] = useState<ApiVehicle | null>(null);
+
+  // ── Fetch vehicles ──
+  const { data, isLoading } = useQuery({
+    queryKey: ["vehicles", "admin-list"],
+    queryFn: () => vehiclesApi.list({ limit: 100 }),
+  });
+
+  const vehicles = data?.data ?? [];
+
+  const list = vehicles.filter(
+    (v) =>
+      (filter === "all" || v.status === filter) &&
+      (query.trim() === "" ||
+        `${v.brand} ${v.vehicleModel ?? v.model ?? ""} ${v.plateNumber}`
+          .toLowerCase()
+          .includes(query.toLowerCase())),
+  );
+
+  // ── Update status mutation ──
+  const updateStatus = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: string }) =>
+      vehiclesApi.updateStatus(id, status),
+    onSuccess: (updated) => {
+      toast.success(`${updated.brand} ${updated.vehicleModel ?? updated.model} is now ${updated.status}.`);
+      qc.invalidateQueries({ queryKey: ["vehicles"] });
+    },
+    onError: () => toast.error("Failed to update status."),
+  });
+
+  // ── Delete mutation ──
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => vehiclesApi.delete(id),
+    onSuccess: () => {
+      toast.success("Vehicle deleted.");
+      qc.invalidateQueries({ queryKey: ["vehicles"] });
+      setDeleting(null);
+    },
+    onError: () => toast.error("Failed to delete vehicle."),
+  });
+
+  return (
+    <div className="space-y-5">
+      <PageHeading
+        title="Vehicles"
+        description={`${vehicles.length} vehicles in the fleet`}
+      />
+
+      <div className="flex flex-wrap gap-3">
+        <Input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search by name, brand or plate"
+          className="h-10 max-w-xs rounded-xl"
+        />
+        <Select value={filter} onValueChange={(v) => setFilter(v as VehicleStatus | "all")}>
+          <SelectTrigger className="h-10 w-44 rounded-xl">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All statuses</SelectItem>
+            {STATUSES.map((s) => (
+              <SelectItem key={s} value={s} className="capitalize">
+                {s.replace("_", " ")}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {isLoading ? (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-80 rounded-2xl" />
+          ))}
+        </div>
+      ) : list.length === 0 ? (
+        <EmptyState icon={CarFront} title="No vehicles found" description="Adjust your filters or add a new vehicle." />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {list.map((v) => {
+            const primaryImg =
+              v.images.find((i) => i.isPrimary)?.url ?? v.images[0]?.url ?? "";
+            const name = `${v.brand} ${v.vehicleModel ?? v.model ?? ""}`;
+            return (
+              <Card key={v.id} className="gap-0 overflow-hidden rounded-2xl border-border/70 p-0 shadow-card">
+                <div className="relative aspect-[16/10] bg-surface">
+                  {primaryImg && (
+                    <img src={primaryImg} alt={name} loading="lazy" className="size-full object-cover" />
+                  )}
+                  <div className="absolute left-3 top-3">
+                    <RentalTypeBadge
+                      type={v.rentalType === "with_driver" ? "with-driver" : "self-drive"}
+                      size="sm"
+                    />
+                  </div>
+                  <div className="absolute right-3 top-3">
+                    <VehicleStatusPill status={v.status as "available" | "rented" | "maintenance" | "reserved"} />
+                  </div>
+                </div>
+
+                <div className="p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h3 className="truncate font-bold">{name}</h3>
+                      <p className="text-xs text-muted-foreground">
+                        {v.year} · {v.plateNumber}
+                      </p>
+                    </div>
+                    <p className="shrink-0 text-right text-sm font-extrabold text-primary">
+                      {formatRWF(v.dailyPrice)}
+                      <span className="block text-[10px] font-medium text-muted-foreground">per day</span>
+                    </p>
+                  </div>
+
+                  <dl className="mt-4 grid grid-cols-4 gap-2 border-t border-border/70 pt-3 text-center text-xs">
+                    <Spec label="Fuel" value={v.fuelType} />
+                    <Spec label="Gear" value={v.transmission} />
+                    <Spec label="Seats" value={String(v.seats)} />
+                    <Spec label="Doors" value={String(v.doors)} />
+                  </dl>
+
+                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                    <Button asChild size="sm" variant="outline" className="rounded-xl">
+                      <Link to="/admin/vehicles/$id" params={{ id: v.id }}>
+                        <Eye className="size-4" /> View
+                      </Link>
+                    </Button>
+                    <Button size="sm" variant="outline" className="rounded-xl" onClick={() => setEditing(v)}>
+                      <Pencil className="size-4" /> Edit
+                    </Button>
+                    <Button size="sm" variant="outline" className="rounded-xl" onClick={() => setDeleting(v)}>
+                      <Trash2 className="size-4" /> Delete
+                    </Button>
+                    <Select
+                      value={v.status}
+                      onValueChange={(s) => updateStatus.mutate({ id: v.id, status: s })}
+                    >
+                      <SelectTrigger className="ml-auto h-8 w-36 rounded-xl capitalize">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {STATUSES.map((s) => (
+                          <SelectItem key={s} value={s} className="capitalize">
+                            {s.replace("_", " ")}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      <Button
+        onClick={() => setCreating(true)}
+        className="fixed bottom-6 right-6 z-30 h-14 rounded-full px-6 shadow-card"
+      >
+        <Plus className="size-5" /> Add Vehicle
+      </Button>
+
+      <VehicleFormDialog
+        vehicle={editing}
+        open={creating || editing !== null}
+        onOpenChange={(o) => {
+          if (!o) { setEditing(null); setCreating(false); }
+        }}
+        onSaved={() => qc.invalidateQueries({ queryKey: ["vehicles"] })}
+      />
+
+      <AlertDialog open={deleting !== null} onOpenChange={(o) => !o && setDeleting(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Delete {deleting?.brand} {deleting?.vehicleModel ?? deleting?.model}?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently remove the vehicle from the fleet and the public website.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep vehicle</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => deleting && deleteMutation.mutate(deleting.id)}
+              disabled={deleteMutation.isPending}
+            >
+              {deleteMutation.isPending ? <Loader2 className="animate-spin size-4" /> : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}
+
+function Spec({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</dt>
+      <dd className="truncate font-semibold capitalize">{value}</dd>
+    </div>
+  );
+}
+
+function VehicleFormDialog({
+  vehicle,
+  open,
+  onOpenChange,
+  onSaved,
+}: {
+  vehicle: ApiVehicle | null;
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  onSaved: () => void;
+}) {
+  const [rentalType, setRentalType] = useState<RentalType>(
+    vehicle?.rentalType === "with_driver" ? "with-driver" : "self-drive",
+  );
+  const [fuelType, setFuelType] = useState(vehicle?.fuelType ?? "petrol");
+  const [transmission, setTransmission] = useState(vehicle?.transmission ?? "automatic");
+  const [files, setFiles] = useState<File[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  // Reset state when dialog opens with a different vehicle
+  const prevVehicleId = vehicle?.id;
+  useEffect(() => {
+    setFuelType(vehicle?.fuelType ?? "petrol");
+    setTransmission(vehicle?.transmission ?? "automatic");
+    setRentalType(vehicle?.rentalType === "with_driver" ? "with-driver" : "self-drive");
+    setFormError(null);
+    setFiles([]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prevVehicleId, open]);
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setSaving(true);
+    setFormError(null);
+
+    const fd = new FormData(e.currentTarget);
+
+    const payload: Record<string, unknown> = {
+      brand: String(fd.get("brand") ?? "").trim(),
+      vehicleModel: String(fd.get("vehicleModel") ?? "").trim(),
+      year: Number(fd.get("year")),
+      dailyPrice: Number(fd.get("dailyPrice")),
+      fuelType,
+      transmission,
+      seats: Number(fd.get("seats")),
+      doors: Number(fd.get("doors")),
+      plateNumber: String(fd.get("plateNumber") ?? "").toUpperCase().trim(),
+      rentalType: rentalType === "with-driver" ? "with_driver" : "self_drive",
+      // New fields
+      luggage: Number(fd.get("luggage") || 0),
+      category: String(fd.get("category") ?? "").trim() || undefined,
+      consumption: String(fd.get("consumption") ?? "").trim() || undefined,
+      color: String(fd.get("color") ?? "").trim() || undefined,
+      airConditioning: (fd.get("airConditioning") as string | null) === "on",
+      description: String(fd.get("description") ?? "").trim() || undefined,
+      features: String(fd.get("featuresText") ?? "")
+        .split("\n")
+        .map((f) => f.trim())
+        .filter(Boolean),
+    };
+
+    try {
+      let saved: ApiVehicle;
+
+      if (vehicle) {
+        // Update existing vehicle
+        saved = await vehiclesApi.update(vehicle.id, payload);
+      } else {
+        // Create new vehicle — use api (Axios) so JWT token is injected automatically
+        const res = await api.post<{ data: { vehicle: ApiVehicle } }>("/vehicles", payload);
+        saved = res.data.data.vehicle;
+      }
+
+      // Upload images if any were selected
+      if (files.length > 0) {
+        try {
+          await vehiclesApi.uploadImages(saved.id, files);
+        } catch (uploadErr: unknown) {
+          // Vehicle was created — warn but don't block
+          const msg = uploadErr instanceof Error ? uploadErr.message : "Unknown upload error";
+          toast.warning(`Vehicle saved but images failed to upload: ${msg}`);
+          onSaved();
+          onOpenChange(false);
+          return;
+        }
+      }
+
+      toast.success(vehicle ? "Vehicle updated." : "Vehicle created.");
+      onSaved();
+      onOpenChange(false);
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string; errors?: string[] } } };
+      const msg =
+        axiosErr?.response?.data?.errors?.join(", ") ??
+        axiosErr?.response?.data?.message ??
+        (err instanceof Error ? err.message : "Failed to save vehicle.");
+      setFormError(msg);
+      toast.error(msg);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>
+            {vehicle ? `Edit ${vehicle.brand} ${vehicle.vehicleModel ?? vehicle.model}` : "Add vehicle"}
+          </DialogTitle>
+          <DialogDescription>All fields are saved to the database.</DialogDescription>
+        </DialogHeader>
+
+        {formError && (
+          <div className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            {formError}
+          </div>
+        )}
+
+        <form className="space-y-4" onSubmit={handleSubmit}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField label="Brand" name="brand" defaultValue={vehicle?.brand} required />
+            <FormField label="Model" name="vehicleModel" defaultValue={vehicle?.vehicleModel ?? vehicle?.model} required />
+            <FormField label="Year" name="year" type="number" defaultValue={vehicle?.year ?? new Date().getFullYear()} required />
+            <FormField label="Daily price (RWF)" name="dailyPrice" type="number" defaultValue={vehicle?.dailyPrice} required />
+
+            {/* Fuel type — Select with exact enum values */}
+            <div className="space-y-1.5">
+              <Label>Fuel type</Label>
+              <Select value={fuelType} onValueChange={setFuelType}>
+                <SelectTrigger className="h-10 rounded-xl"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="petrol">Petrol</SelectItem>
+                  <SelectItem value="diesel">Diesel</SelectItem>
+                  <SelectItem value="electric">Electric</SelectItem>
+                  <SelectItem value="hybrid">Hybrid</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Transmission — Select with exact enum values */}
+            <div className="space-y-1.5">
+              <Label>Transmission</Label>
+              <Select value={transmission} onValueChange={setTransmission}>
+                <SelectTrigger className="h-10 rounded-xl"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="automatic">Automatic</SelectItem>
+                  <SelectItem value="manual">Manual</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <FormField label="Seats" name="seats" type="number" defaultValue={vehicle?.seats ?? 5} required />
+            <FormField label="Doors" name="doors" type="number" defaultValue={vehicle?.doors ?? 4} required />
+            <FormField label="Luggage capacity" name="luggage" type="number" defaultValue={vehicle?.luggage ?? 2} placeholder="e.g. 3" />
+            <FormField label="Category" name="category" defaultValue={vehicle?.category} placeholder="e.g. Compact SUV, Sedan, Minibus" />
+            <FormField label="Fuel consumption" name="consumption" defaultValue={vehicle?.consumption} placeholder="e.g. 8.5 L / 100 km" />
+            <FormField label="Plate number" name="plateNumber" defaultValue={vehicle?.plateNumber} required />
+            <FormField label="Colour" name="color" defaultValue={vehicle?.color} placeholder="e.g. White" />
+
+            {/* Air conditioning toggle */}
+            <div className="flex items-center gap-3 rounded-xl border border-border/70 bg-surface/60 p-3">
+              <Label htmlFor="ac-toggle" className="flex-1 cursor-pointer text-sm font-semibold">
+                Air conditioning
+              </Label>
+              <input
+                type="checkbox"
+                id="ac-toggle"
+                name="airConditioning"
+                defaultChecked={vehicle?.airConditioning ?? true}
+                className="size-4 rounded"
+              />
+            </div>
+          </div>
+
+          {/* Description */}
+          <div className="space-y-1.5">
+            <Label>Description <span className="text-xs text-muted-foreground">(shown in catalog)</span></Label>
+            <textarea
+              name="description"
+              defaultValue={vehicle?.description ?? ""}
+              rows={3}
+              placeholder="Brief description shown to customers on the public website..."
+              className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+            />
+          </div>
+
+          {/* Features */}
+          <div className="space-y-1.5">
+            <Label>Features <span className="text-xs text-muted-foreground">(one per line)</span></Label>
+            <textarea
+              name="featuresText"
+              defaultValue={(vehicle?.features ?? []).join("\n")}
+              rows={4}
+              placeholder={"Bluetooth audio\nReverse camera\nCruise control\nAirbags"}
+              className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+            />
+          </div>
+
+          {/* Image upload */}
+          <div className="space-y-2 rounded-2xl border border-border/70 bg-surface/60 p-4">
+            <Label htmlFor="vehicle-images">Vehicle images</Label>
+            <Input
+              id="vehicle-images"
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
+              className="h-11 cursor-pointer rounded-xl py-2 file:mr-3 file:rounded-lg file:border-0 file:bg-surface file:px-3 file:py-1.5 file:text-xs file:font-semibold"
+            />
+            {files.length > 0 && (
+              <ul className="space-y-1 text-xs text-muted-foreground">
+                {files.map((f) => <li key={f.name} className="truncate">{f.name}</li>)}
+              </ul>
+            )}
+          </div>
+
+          {/* Rental type */}
+          <div className="space-y-2 rounded-2xl border border-border/70 bg-surface/60 p-4">
+            <Label>Rental type</Label>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {(["self-drive", "with-driver"] as RentalType[]).map((rt) => (
+                <button
+                  key={rt}
+                  type="button"
+                  onClick={() => setRentalType(rt)}
+                  className={`flex items-center justify-center rounded-xl border-2 p-3 transition-colors ${
+                    rentalType === rt ? "border-primary bg-background" : "border-transparent bg-background/60"
+                  }`}
+                >
+                  <RentalTypeBadge type={rt} size="sm" />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <Button type="submit" className="w-full rounded-xl" disabled={saving}>
+            {saving && <Loader2 className="size-4 animate-spin" />}
+            {vehicle ? "Save changes" : "Create vehicle"}
+          </Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function FormField({
+  label, name, defaultValue, type = "text", placeholder, required,
+}: {
+  label: string; name: string; defaultValue?: string | number;
+  type?: string; placeholder?: string; required?: boolean;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <Label>{label}</Label>
+      <Input
+        type={type}
+        name={name}
+        defaultValue={defaultValue}
+        placeholder={placeholder}
+        required={required}
+        className="h-10 rounded-xl"
+      />
+    </div>
+  );
+}
