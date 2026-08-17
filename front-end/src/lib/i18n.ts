@@ -142,7 +142,7 @@ const dictionary = {
     "hero.badge": "Imodoka nziza zo gutwara wenyine cyangwa n'umushoferi",
     "hero.title": "Sura u Rwanda ku buryo bwawe",
     "hero.subtitle":
-      "Imodoka zisukuye kandi zifite ubuziranenge, zigezwa aho uri hose i Kigali. Kwiyandikisha bifata iminota ibiri, wishyura gusa 20%.",
+      "Imodoka zisukuye kandi zifite ubuziranenge, zigezwa aho uri hose i Kigali. Kwiyandikisha bifata iminota ibiri, wishyura gusa 20%, Wihendwa , Izere car rental Yabikemuye.",
     "hero.stat1": "Imodoka zizewe",
     "hero.stat2": "Kuzana imodoka ku buntu i Kigali",
     "hero.stat3": "Ubufasha ku muhanda 24/7",
