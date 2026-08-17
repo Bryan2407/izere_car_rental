@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ShieldCheck, MapPin, Headphones } from "lucide-react";
+import { BadgeCheck, Headphones, MapPin, ShieldCheck, Tag } from "lucide-react";
 
 import heroImage from "@/assets/hero-rwanda.jpg";
 import { BookingSearch, type BookingSelection } from "@/components/BookingSearch";
@@ -50,6 +50,8 @@ function HomePage() {
     { icon: ShieldCheck, label: t("hero.stat1") },
     { icon: MapPin, label: t("hero.stat2") },
     { icon: Headphones, label: t("hero.stat3") },
+    { icon: BadgeCheck, label: t("hero.stat4") },
+    { icon: Tag, label: t("hero.stat5") },
   ];
 
   return (
@@ -87,7 +89,7 @@ function HomePage() {
           />
           <div className="gradient-hero-overlay absolute inset-0 -z-10" />
 
-          <div className="mx-auto max-w-6xl px-6 pb-8 pt-[120px] lg:pt-[168px]">
+          <div className="mx-auto max-w-6xl px-8 pb-8 pt-[120px] lg:pt-[168px]">
             <div className="animate-rise max-w-2xl">
               <span className="inline-flex rounded-full border border-ink-foreground/25 bg-ink-foreground/10 px-4 py-1.5 text-xs font-semibold text-ink-foreground backdrop-blur">
                 {t("hero.badge")}
@@ -97,18 +99,19 @@ function HomePage() {
               </h1>
               <p className="mt-4 max-w-xl text-lg text-ink-foreground/80">{t("hero.subtitle")}</p>
 
-              <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-3 text-sm text-ink-foreground/85">
-                {stats.map((s) => (
-                  <li key={s.label} className="flex min-w-0 items-center gap-2">
-                    <s.icon className="size-4 shrink-0 text-gold" />
-                    <span className="truncate">{s.label}</span>
-                  </li>
-                ))}
-              </ul>
             </div>
+
+            <ul className="animate-rise mt-7 flex flex-wrap gap-x-6 gap-y-3 text-lg font-medium text-ink-foreground/85">
+              {stats.map((s) => (
+                <li key={s.label} className="flex min-w-0 items-center gap-2">
+                  <s.icon className="size-5 shrink-0 text-gold" />
+                  <span className="whitespace-nowrap">{s.label}</span>
+                </li>
+              ))}
+            </ul>
           </div>
 
-          <div className="mx-auto max-w-4xl px-6 pb-20">
+          <div className="mx-auto max-w-4xl px-8 pb-20">
             <div className="animate-rise" style={{ animationDelay: "120ms" }}>
               <BookingSearch onSearch={handleSearch} />
             </div>
