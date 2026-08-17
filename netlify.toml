@@ -5,6 +5,7 @@
 
 [build.environment]
   NODE_VERSION = "22.13.0"
+  SECRETS_SCAN_OMIT_KEYS = "VITE_API_URL"
 
 [[redirects]]
   from = "/*"
