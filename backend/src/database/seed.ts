@@ -15,7 +15,7 @@ import { USER_ROLES } from "../constants";
 import logger from "../utils/logger";
 
 async function seed() {
-  await mongoose.connect(env.MONGO_URI);
+  await mongoose.connect(env.MONGO_URI, { dbName: env.MONGO_DB_NAME });
   logger.info("Connected to MongoDB.");
 
   const existing = await User.findOne({ email: "mpanobryan7@gmail.com" });

@@ -40,6 +40,7 @@ export const env = {
 
   // MongoDB
   MONGO_URI: requireEnv('MONGO_URI'),
+  MONGO_DB_NAME: optionalEnv('MONGO_DB_NAME', 'izere-car-rental'),
 
   // JWT
   JWT_ACCESS_SECRET: requireEnv('JWT_ACCESS_SECRET'),

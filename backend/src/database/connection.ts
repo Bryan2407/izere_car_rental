@@ -18,6 +18,7 @@ export const connectDB = async (): Promise<void> => {
   try {
     const conn = await mongoose.connect(env.MONGO_URI, {
       // These options are defaults in Mongoose 6+ but explicit for clarity
+      dbName: env.MONGO_DB_NAME,
       autoIndex: !env.isProduction, // disable auto-index in production for perf
     });
 
