@@ -72,7 +72,7 @@ function AdminLoginPage() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="mpanobryan7@gmail.com"
+                placeholder="adminemail@gmail.com"
                 className="h-11 pl-9"
                 required
                 autoComplete="email"
