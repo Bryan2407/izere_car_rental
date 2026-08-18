@@ -19,12 +19,15 @@ import {
 
 const router = Router();
 
-// All booking routes require authentication
-router.use(authenticate);
-
-// ---- Availability (no strict role, any logged-in user) ----
+// ---- Public availability ----
+// Customers need to see the available fleet after selecting their rental dates.
+// Keep these endpoints before the authentication middleware so the public
+// catalogue can load without sending visitors to the admin login.
 router.get('/availability/check', bookingController.checkAvailability.bind(bookingController));
 router.get('/availability/vehicles', bookingController.availableVehicles.bind(bookingController));
+
+// All remaining booking-management routes require authentication.
+router.use(authenticate);
 
 // ---- Booking lookup (public-facing — could be made public in production) ----
 router.get('/lookup', bookingController.lookupByCode.bind(bookingController));
