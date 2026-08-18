@@ -63,8 +63,13 @@ api.interceptors.response.use(
   (res) => res,
   async (error: AxiosError) => {
     const original = error.config as AxiosRequestConfig & { _retry?: boolean };
+    const requestUrl = original.url ?? "";
+    const isAuthRequest =
+      requestUrl.endsWith("/auth/login") || requestUrl.endsWith("/auth/refresh");
 
-    if (error.response?.status !== 401 || original._retry) {
+    // A failed login must reach the form so it can show its error. Likewise, a
+    // failed refresh cannot be recovered by attempting another refresh.
+    if (error.response?.status !== 401 || original._retry || isAuthRequest) {
       return Promise.reject(error);
     }
 
