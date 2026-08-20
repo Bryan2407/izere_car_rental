@@ -5,7 +5,6 @@
 // Responsibilities:
 //   - Normalize Rwandan phone numbers to E.164 format
 //   - Send approved template messages
-//   - Send plain text messages (for utility/transactional windows)
 //   - Record each attempt in WhatsAppNotification for idempotency
 //   - Update delivery/read status when webhook events arrive
 //
@@ -20,15 +19,13 @@ import { Types } from 'mongoose';
 import { env } from '../config/env';
 import logger from '../utils/logger';
 import WhatsAppNotification from '../models/WhatsAppNotification.model';
-import Booking, { IBookingDocument } from '../models/Booking.model';
+import Booking from '../models/Booking.model';
 import Customer from '../models/Customer.model';
 import Vehicle from '../models/Vehicle.model';
 import Payment from '../models/Payment.model';
 import {
   NOTIFICATION_TYPES,
   WHATSAPP_MESSAGE_STATUS,
-  PAYMENT_METHOD,
-  NotificationType,
 } from '../constants';
 
 // ---- Internal types ----
@@ -44,16 +41,28 @@ interface TemplateMessagePayload {
   };
 }
 
-interface TextMessagePayload {
-  messaging_product: 'whatsapp';
-  to: string;
-  type: 'text';
-  text: { body: string };
-}
-
 interface MetaSendResponse {
   messages: Array<{ id: string }>;
 }
+
+type BookingConfirmationValues = [
+  bookingCode: string,
+  customerName: string,
+  vehicleName: string,
+  rentalType: string,
+  pickupLocation: string,
+  pickupDateTime: string,
+  returnLocation: string,
+  returnDateTime: string,
+  rentalDays: string,
+  dailyRate: string,
+  deliveryFee: string,
+  totalAmount: string,
+  depositPaid: string,
+  remainingBalance: string,
+  paymentMethod: string,
+  transactionReference: string,
+];
 
 // ---- Phone number helper ----
 
@@ -84,89 +93,21 @@ export function normalizePhoneNumber(phone: string): string {
   return digits;
 }
 
-// ---- Booking confirmation message builder ----
+function formatDateTime(date: Date | undefined, time: string | undefined): string {
+  const dateLabel = date
+    ? date.toLocaleDateString('en-RW', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      })
+    : '';
+  const timeLabel = time?.trim() ?? '';
 
-/**
- * Builds the plain-text booking confirmation message body.
- * Used as the text fallback or as the body of a text-type message.
- *
- * All values are sourced dynamically from booking/payment/vehicle/customer
- * records. Nothing is hardcoded.
- */
-function buildBookingConfirmationText(params: {
-  customerName: string;
-  bookingCode: string;
-  vehicleName: string;
-  rentalType: string;
-  pickupLocation: string;
-  pickupDate: string;
-  pickupTime: string;
-  returnDate: string;
-  returnTime: string;
-  rentalDays: number;
-  dailyPrice: number;
-  deliveryFee: number;
-  totalCost: number;
-  deposit: number;
-  remainingBalance: number;
-  paymentMethod: string;
-  transactionReference?: string;
-  bookingStatus: string;
-}): string {
-  const fmt = (n: number) => n.toLocaleString('en-RW');
-  const methodLabel =
-    params.paymentMethod === PAYMENT_METHOD.MTN_MOMO
-      ? 'MTN Mobile Money'
-      : params.paymentMethod === PAYMENT_METHOD.AIRTEL_MONEY
-        ? 'Airtel Money'
-        : params.paymentMethod;
-
-  const rentalTypeLabel =
-    params.rentalType === 'with_driver' ? 'Chauffeur' : 'Self Drive';
-
-  return [
-    `🚗 *IZERE CAR RENTAL*`,
-    ``,
-    `✅ *Booking Confirmed*`,
-    ``,
-    `📋 *Booking Code:* ${params.bookingCode}`,
-    `👤 *Customer:* ${params.customerName}`,
-    ``,
-    `🚙 *Vehicle:* ${params.vehicleName}`,
-    `🔑 *Rental Type:* ${rentalTypeLabel}`,
-    ``,
-    `📍 *Pickup:* ${params.pickupLocation}`,
-    `📅 ${params.pickupDate} — ${params.pickupTime || 'N/A'}`,
-    ``,
-    `📍 *Return:* ${params.pickupLocation}`,
-    `📅 ${params.returnDate} — ${params.returnTime || 'N/A'}`,
-    ``,
-    `📆 *Rental Days:* ${params.rentalDays}`,
-    `💵 *Daily Rate:* ${fmt(params.dailyPrice)} RWF`,
-    `🚚 *Delivery Fee:* ${fmt(params.deliveryFee)} RWF`,
-    ``,
-    `💰 *Total:* ${fmt(params.totalCost)} RWF`,
-    `✅ *Deposit Paid:* ${fmt(params.deposit)} RWF`,
-    `⏳ *Remaining Balance:* ${fmt(params.remainingBalance)} RWF`,
-    ``,
-    `💳 *Payment:* ${methodLabel}`,
-    ...(params.transactionReference
-      ? [`🧾 *Reference:* ${params.transactionReference}`]
-      : []),
-    `📌 *Status:* ${params.bookingStatus.toUpperCase()}`,
-    ``,
-    `Thank you for choosing Izere Car Rental. 🙏`,
-  ].join('\n');
+  return [dateLabel, timeLabel].filter(Boolean).join(' ');
 }
 
-// ---- Format date helper ----
-
-function formatDate(date: Date): string {
-  return date.toLocaleDateString('en-RW', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
+function formatAmount(amount: number | undefined): string {
+  return amount === undefined ? '' : `${amount.toLocaleString('en-RW')} RWF`;
 }
 
 // ============================================================
@@ -219,29 +160,6 @@ export class WhatsAppService {
     return response.data.messages[0]?.id ?? '';
   }
 
-  /**
-   * Sends a plain text message.
-   * Note: Plain text can only be sent within a 24-hour customer-initiated
-   * conversation window. For proactive messages, use sendTemplateMessage().
-   * Returns the Meta wamid on success.
-   */
-  async sendTextMessage(to: string, body: string): Promise<string> {
-    const normalizedTo = normalizePhoneNumber(to);
-
-    const payload: TextMessagePayload = {
-      messaging_product: 'whatsapp',
-      to: normalizedTo,
-      type: 'text',
-      text: { body },
-    };
-
-    const response = await axios.post<MetaSendResponse>(this.apiUrl, payload, {
-      headers: this.headers,
-    });
-
-    return response.data.messages[0]?.id ?? '';
-  }
-
   // ------------------------------------------------------------------
   // High-level notification methods
   // ------------------------------------------------------------------
@@ -260,6 +178,12 @@ export class WhatsAppService {
     bookingId: Types.ObjectId | string,
     paymentId: Types.ObjectId | string,
   ): Promise<void> {
+    const templateName = env.WHATSAPP_BOOKING_CONFIRMED_TEMPLATE;
+    if (!templateName) {
+      logger.error('[WhatsApp] WHATSAPP_BOOKING_CONFIRMED_TEMPLATE is not configured.');
+      return;
+    }
+
     const bookingObjectId =
       typeof bookingId === 'string' ? new Types.ObjectId(bookingId) : bookingId;
 
@@ -280,8 +204,8 @@ export class WhatsAppService {
       Payment.findById(paymentId),
     ]);
 
-    if (!booking) {
-      logger.error(`[WhatsApp] Booking not found: ${bookingId}`);
+    if (!booking || !payment) {
+      logger.error(`[WhatsApp] Missing booking or payment for booking confirmation: ${bookingId}`);
       return;
     }
 
@@ -322,43 +246,37 @@ export class WhatsAppService {
       });
     }
 
-    // ---- Build message content ----
-    const messageText = buildBookingConfirmationText({
+    const values: BookingConfirmationValues = [
+      booking.bookingCode,
       customerName,
-      bookingCode: booking.bookingCode,
       vehicleName,
-      rentalType: booking.rentalType,
-      pickupLocation: booking.pickupLocation,
-      pickupDate: formatDate(booking.startDate),
-      pickupTime: booking.pickupTime ?? '',
-      returnDate: formatDate(booking.endDate),
-      returnTime: booking.returnTime ?? '',
-      rentalDays: booking.cost.rentalDays,
-      dailyPrice: booking.cost.dailyPrice,
-      deliveryFee: booking.cost.deliveryFee,
-      totalCost: booking.cost.totalCost,
-      deposit: booking.cost.deposit,
-      remainingBalance: booking.cost.remainingBalance,
-      paymentMethod: payment?.method ?? '',
-      transactionReference: payment?.transactionReference,
-      bookingStatus: booking.status,
-    });
+      booking.rentalType,
+      booking.pickupLocation,
+      formatDateTime(booking.startDate, booking.pickupTime),
+      booking.dropoffLocation?.trim() || booking.pickupLocation,
+      formatDateTime(booking.endDate, booking.returnTime),
+      String(booking.cost?.rentalDays ?? ''),
+      formatAmount(booking.cost?.dailyPrice),
+      // The booking schema defines deliveryFee with a default of 0, so legacy
+      // bookings without this optional field retain the same persisted default.
+      formatAmount(booking.cost?.deliveryFee ?? 0),
+      formatAmount(booking.cost?.totalCost),
+      formatAmount(booking.cost?.deposit),
+      formatAmount(booking.cost?.remainingBalance),
+      payment.method,
+      payment.transactionReference ?? payment.providerReference ?? '',
+    ];
+
+    const components = [
+      {
+        type: 'body',
+        parameters: values.map((text) => ({ type: 'text', text })),
+      },
+    ];
 
     // ---- Send via Meta Cloud API ----
     try {
-      let wamid: string;
-
-      if (env.WHATSAPP_BOOKING_CONFIRMED_TEMPLATE) {
-        // Use approved template — required for proactive business-initiated messages
-        wamid = await this.sendTemplateMessage(
-          customer.phone,
-          env.WHATSAPP_BOOKING_CONFIRMED_TEMPLATE,
-          'en',
-        );
-      } else {
-        // Fallback to text message (only works within 24h customer window)
-        wamid = await this.sendTextMessage(customer.phone, messageText);
-      }
+      const wamid = await this.sendTemplateMessage(customer.phone, templateName, 'en', components);
 
       await WhatsAppNotification.findByIdAndUpdate(notification._id, {
         status: WHATSAPP_MESSAGE_STATUS.SENT,
