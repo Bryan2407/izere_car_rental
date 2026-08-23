@@ -52,7 +52,7 @@ const CONTENT = {
       },
       {
         h: "Contact Information",
-        list: ["Phone: +250 788 123 456", "Email: hello@izerecarrental.rw", "Instagram: @izere_car_rental_rwanda"],
+        list: ["Phone: +250 783853498", "Email: izererental@gmail.com", "Instagram: @izere_car_rental_rwanda"],
       },
       { h: "Office Address", p: "KG 7 Ave, Kigali, Rwanda." },
       {
@@ -90,7 +90,7 @@ const CONTENT = {
       },
       {
         h: "Aho utugeraho",
-        list: ["Telefone: +250 788 123 456", "Imeyili: hello@izerecarrental.rw", "Instagram: @izere_car_rental_rwanda"],
+        list: ["Telefone: +250 783853498", "Imeyili: izererental@gmail.com", "Instagram: @izere_car_rental_rwanda"],
       },
       { h: "Aderesi y'ibiro", p: "KG 7 Ave, Kigali, u Rwanda." },
       {

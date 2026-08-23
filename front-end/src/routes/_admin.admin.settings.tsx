@@ -49,8 +49,8 @@ function SettingsPage() {
     depositPercentage: 20,
     premiumDeliveryFee: 25000,
     companyName: "Izere Car Rental",
-    companyPhone: "+250 788 123 456",
-    companyEmail: "hello@izerecarrental.rw",
+    companyPhone: "+250 783853498",
+    companyEmail: "izererental@gmail.com",
     companyAddress: "KG 7 Ave, Kigali, Rwanda",
     notifications: { booking: true, payment: true, cancellation: true, whatsapp: false },
   });

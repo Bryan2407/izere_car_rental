@@ -25,8 +25,8 @@ const settingsSchema = new Schema<ISettingsDocument>(
     depositPercentage: { type: Number, default: 20, min: 1, max: 100 },
     premiumDeliveryFee: { type: Number, default: 25000, min: 0 },
     companyName: { type: String, default: 'Izere Car Rental', trim: true },
-    companyPhone: { type: String, default: '+250 788 123 456', trim: true },
-    companyEmail: { type: String, default: 'hello@izerecarrental.rw', trim: true },
+    companyPhone: { type: String, default: '+250 783853498', trim: true },
+    companyEmail: { type: String, default: 'izererental@gmail.com', trim: true },
     companyAddress: { type: String, default: 'KG 7 Ave, Kigali, Rwanda', trim: true },
     notifications: {
       booking: { type: Boolean, default: true },

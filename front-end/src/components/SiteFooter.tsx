@@ -2,8 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { Instagram, Mail, MapPin, Phone } from "lucide-react";
 import { useLanguage } from "@/lib/language-context";
 
-const COMPANY_PHONE = "+250 788 123 456";
-const COMPANY_EMAIL = "hello@izerecarrental.rw";
+const COMPANY_PHONE = "+250 783853498";
+const COMPANY_EMAIL = "izererental@gmail.com";
 const INSTAGRAM_URL = "https://www.instagram.com/izere_car_rental_rwanda/";
 
 export function SiteFooter() {
@@ -37,12 +37,12 @@ export function SiteFooter() {
             <ul className="mt-4 space-y-2.5 text-sm">
               <li>
                 <Link to="/about" className="text-ink-foreground/80 transition-colors hover:text-gold">
-                  Ibyerekeye Izere Car Rental
+                  {t("footer.about")}
                 </Link>
               </li>
               <li>
                 <Link to="/policies" className="text-ink-foreground/80 transition-colors hover:text-gold">
-                  Amabwiriza n'amasezerano
+                  {t("footer.legal")}
                 </Link>
               </li>
             </ul>

@@ -46,7 +46,7 @@ const CONTENT = {
         list: [
           "We collect only the details needed to process your booking: name, phone number, pickup location, dates and times.",
           "Your data is never sold. It is shared only with partners strictly required to deliver the vehicle.",
-          "You may request correction or deletion of your data by contacting hello@izerecarrental.rw.",
+          "You may request correction or deletion of your data by contacting izererental@gmail.com.",
         ],
       },
       {
@@ -112,7 +112,7 @@ const CONTENT = {
         list: [
           "Dufata gusa amakuru akenewe: amazina, numero ya telefone, aho ufatira imodoka, amatariki n'amasaha.",
           "Amakuru yawe ntagurishwa. Ahabwa gusa abafatanyabikorwa bakenewe mu kugeza imodoka.",
-          "Ushobora gusaba guhindura cyangwa gusiba amakuru yawe kuri hello@izerecarrental.rw.",
+          "Ushobora gusaba guhindura cyangwa gusiba amakuru yawe kuri izererental@gmail.com.",
         ],
       },
       {
