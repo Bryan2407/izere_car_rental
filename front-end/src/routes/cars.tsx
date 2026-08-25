@@ -11,7 +11,7 @@ import { CarCard } from "@/components/CarCard";
 import { CarDetailDialog } from "@/components/CarDetailDialog";
 import { CheckoutDialog } from "@/components/CheckoutDialog";
 import { useLanguage } from "@/lib/language-context";
-import { availabilityApi, type ApiVehicle } from "@/lib/api";
+import { availabilityApi, resolveApiAssetUrl, type ApiVehicle } from "@/lib/api";
 import { getLocation } from "@/data/locations";
 import type { Car } from "@/data/cars";
 import type { Lang } from "@/lib/i18n";
@@ -66,7 +66,7 @@ function apiVehicleToCar(v: ApiVehicle, lang: Lang): Car {
     drivetrain: { en: "—", rw: "—" },
     consumption: v.consumption ?? "—",
     airConditioning: v.airConditioning ?? true,
-    images: v.images.length > 0 ? v.images.map((i) => i.url) : [],
+    images: v.images.map((i) => resolveApiAssetUrl(i.url)),
     description: {
       en: v.description ?? `${name} — ${v.year}`,
       rw: v.description ?? `${name} — ${v.year}`,

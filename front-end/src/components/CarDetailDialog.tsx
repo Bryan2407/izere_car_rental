@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Cog, Fuel, Users, Calendar, Briefcase, DoorOpen, Snowflake, Gauge, Car as CarIcon } from "lucide-react";
+import { Check, Cog, Fuel, Users, Calendar, Briefcase, DoorOpen, Snowflake, Gauge, Car as CarIcon, ImageOff } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -31,6 +31,8 @@ export function CarDetailDialog({
 
   if (!car) return null;
 
+  const activeImage = car.images[active];
+
   const specs = [
     { icon: Cog, label: t("car.transmission"), value: car.transmission[l] },
     { icon: Fuel, label: t("car.fuel"), value: car.fuel[l] },
@@ -54,14 +56,21 @@ export function CarDetailDialog({
       <DialogContent className="max-h-[92vh] max-w-4xl overflow-hidden rounded-3xl p-0">
         <ScrollArea className="max-h-[92vh]">
           <div className="relative aspect-[16/10] w-full bg-surface sm:aspect-[16/8]">
-            <img
-              src={car.images[active]}
-              alt={`${car.name} — ${active + 1}`}
-              loading="lazy"
-              width={1200}
-              height={800}
-              className="size-full object-cover"
-            />
+            {activeImage ? (
+              <img
+                src={activeImage}
+                alt={`${car.name} — ${active + 1}`}
+                loading="lazy"
+                width={1200}
+                height={800}
+                className="size-full object-cover"
+              />
+            ) : (
+              <div className="flex size-full flex-col items-center justify-center gap-2 text-muted-foreground">
+                <ImageOff className="size-10" aria-hidden="true" />
+                <span className="text-sm font-medium">Image unavailable</span>
+              </div>
+            )}
             <RentalTypeBadge type={car.rentalType} lang={l} size="lg" className="absolute bottom-4 left-4" />
           </div>
 

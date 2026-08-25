@@ -15,6 +15,21 @@ const BASE_URL =
   (import.meta.env.VITE_API_URL as string | undefined) ??
   "http://localhost:5000/api/v1";
 
+/**
+ * Image URLs from Cloudinary are already absolute. Local-development uploads
+ * are returned by the API as `/uploads/...`, so resolve those against the API
+ * origin instead of the frontend origin.
+ */
+export function resolveApiAssetUrl(url: string): string {
+  if (/^https?:\/\//i.test(url)) return url;
+
+  try {
+    return new URL(url.startsWith("/") ? url : `/${url}`, BASE_URL).toString();
+  } catch {
+    return url;
+  }
+}
+
 // ── SSR-safe localStorage ─────────────────────────────────────────────────────
 const isBrowser = typeof window !== "undefined" && typeof localStorage !== "undefined";
 

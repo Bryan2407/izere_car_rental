@@ -1,4 +1,4 @@
-import { Fuel, Users, Cog, ArrowRight } from "lucide-react";
+import { Fuel, Users, Cog, ArrowRight, ImageOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RentalTypeBadge } from "@/components/RentalTypeBadge";
 
@@ -8,6 +8,7 @@ import { useLanguage } from "@/lib/language-context";
 export function CarCard({ car, onSelect, index }: { car: Car; onSelect: () => void; index: number }) {
   const { lang, t } = useLanguage();
   const l = lang ?? "en";
+  const imageUrl = car.images[0];
 
   return (
     <article
@@ -16,17 +17,24 @@ export function CarCard({ car, onSelect, index }: { car: Car; onSelect: () => vo
       style={{ animationDelay: `${index * 70}ms` }}
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-surface">
-        <img
-          src={car.images[0]}
-          alt={car.name}
-          loading="lazy"
-          decoding="async"
-          width={600}
-          height={400}
-          srcSet={`${car.images[0]}?w=600 600w, ${car.images[0]}?w=800 800w`}
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-          className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
-        />
+        {imageUrl ? (
+          <img
+            src={imageUrl}
+            alt={car.name}
+            loading="lazy"
+            decoding="async"
+            width={600}
+            height={400}
+            srcSet={`${imageUrl}?w=600 600w, ${imageUrl}?w=800 800w`}
+            sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+            className="size-full object-cover transition-transform duration-700 group-hover:scale-105"
+          />
+        ) : (
+          <div className="flex size-full flex-col items-center justify-center gap-2 text-muted-foreground">
+            <ImageOff className="size-8" aria-hidden="true" />
+            <span className="text-sm font-medium">Image unavailable</span>
+          </div>
+        )}
         <span className="absolute left-4 top-4 rounded-full bg-card/90 px-3 py-1 text-xs font-semibold backdrop-blur">
           {car.category[l]}
         </span>
