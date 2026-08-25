@@ -5,7 +5,8 @@
 // ============================================================
 
 import { Request, Response, NextFunction } from 'express';
-import { AppError } from '../utils/appError';
+import multer from 'multer';
+import { AppError, badRequest } from '../utils/appError';
 import { env } from '../config/env';
 import logger from '../utils/logger';
 
@@ -37,12 +38,26 @@ const handleValidationError = (err: Error & { errors?: Record<string, { message:
   return new AppError('Validation failed', 400);
 };
 
+const handleMulterError = (err: multer.MulterError): AppError => {
+  if (err.code === 'LIMIT_FILE_SIZE') {
+    return badRequest('Each image must be 5 MB or smaller');
+  }
+  if (err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE') {
+    return badRequest('A vehicle can have at most 8 images');
+  }
+  return badRequest('The image upload could not be processed');
+};
+
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export const errorHandler = (err: Error, req: Request, res: Response, _next: NextFunction): void => {
   let error: AppError;
 
   // Map known error types to AppError
-  if (err.name === 'ValidationError') {
+  if (err instanceof multer.MulterError) {
+    error = handleMulterError(err);
+  } else if (err.message.startsWith('Invalid file type.')) {
+    error = badRequest(err.message);
+  } else if (err.name === 'ValidationError') {
     error = handleValidationError(err as Error & { errors?: Record<string, { message: string }> });
   } else if (err.name === 'JsonWebTokenError') {
     error = handleJWTError();

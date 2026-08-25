@@ -36,6 +36,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
 import { notifications } from "@/data/admin";
+import { toast } from "sonner";
 
 export const NAV = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
@@ -218,6 +219,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
 
   async function handleSignOut() {
     await logout();
+    toast.success("Signed out successfully.");
     await navigate({ to: "/admin/login" });
   }
 

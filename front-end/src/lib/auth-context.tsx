@@ -5,7 +5,7 @@
  * During server-side rendering, all storage calls are no-ops.
  */
 
-import React, { createContext, useContext, useState, useCallback } from "react";
+import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
 import { authApi, tokenStore, type LoginResponse } from "./api";
 
 // ── SSR-safe storage helpers ─────────────────────────────────────────────────
@@ -37,18 +37,20 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 // ── Provider ─────────────────────────────────────────────────────────────────
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<AuthUser>(() => {
-    // Only run on the client — server always starts with null
+  // Start with the same value on the server and in the browser. Reading local
+  // storage during the first browser render would make SSR hydration differ.
+  const [user, setUser] = useState<AuthUser>(null);
+
+  useEffect(() => {
     const stored = safeStorage.get("izere_user");
     if (stored) {
       try {
-        return JSON.parse(stored) as AuthUser;
+        setUser(JSON.parse(stored) as AuthUser);
       } catch {
-        return null;
+        safeStorage.remove("izere_user");
       }
     }
-    return null;
-  });
+  }, []);
 
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);

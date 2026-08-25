@@ -31,11 +31,29 @@ export const tokenStore = {
   },
 };
 
+/** Converts the API error envelope into a message suitable for admin feedback. */
+export function getApiErrorMessage(error: unknown, fallback: string): string {
+  if (axios.isAxiosError(error)) {
+    const data = error.response?.data as
+      | { message?: string; errors?: unknown }
+      | undefined;
+
+    if (Array.isArray(data?.errors) && data.errors.every((item) => typeof item === "string")) {
+      return data.errors.join(", ");
+    }
+
+    if (typeof data?.message === "string" && data.message) {
+      return data.message;
+    }
+  }
+
+  return error instanceof Error && error.message ? error.message : fallback;
+}
+
 // ── Axios instance ────────────────────────────────────────────────────────────
 export const api = axios.create({
   baseURL: BASE_URL,
   withCredentials: true, // send cookies (refresh token HttpOnly cookie)
-  headers: { "Content-Type": "application/json" },
 });
 
 // Attach access token to every request
@@ -211,10 +229,8 @@ export const vehiclesApi = {
     return res.data.data.vehicle;
   },
 
-  create: async (data: FormData): Promise<ApiVehicle> => {
-    const res = await api.post<{ data: { vehicle: ApiVehicle } }>("/vehicles", data, {
-      headers: { "Content-Type": "multipart/form-data" },
-    });
+  create: async (data: Record<string, unknown>): Promise<ApiVehicle> => {
+    const res = await api.post<{ data: { vehicle: ApiVehicle } }>("/vehicles", data);
     return res.data.data.vehicle;
   },
 
@@ -238,7 +254,6 @@ export const vehiclesApi = {
     const res = await api.post<{ data: { vehicle: ApiVehicle } }>(
       `/vehicles/${id}/images`,
       form,
-      { headers: { "Content-Type": "multipart/form-data" } },
     );
     return res.data.data.vehicle;
   },

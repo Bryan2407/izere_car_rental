@@ -13,6 +13,7 @@ import appCss from "../styles.css?url";
 import { LanguageProvider, useLanguage } from "../lib/language-context";
 import { AuthProvider } from "../lib/auth-context";
 import { LanguageModal } from "../components/LanguageModal";
+import { Toaster } from "../components/ui/sonner";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -137,6 +138,7 @@ function RootComponent() {
         <LanguageProvider>
           <LanguageGate />
           <Outlet />
+          <Toaster closeButton position="top-right" />
         </LanguageProvider>
       </AuthProvider>
     </QueryClientProvider>

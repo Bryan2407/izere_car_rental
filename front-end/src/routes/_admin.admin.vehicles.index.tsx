@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { EmptyState, PageHeading, VehicleStatusPill, formatRWF } from "@/components/admin/ui";
 import { RentalTypeBadge } from "@/components/RentalTypeBadge";
-import { vehiclesApi, api, type ApiVehicle } from "@/lib/api";
+import { getApiErrorMessage, vehiclesApi, type ApiVehicle } from "@/lib/api";
 import type { RentalType } from "@/data/cars";
 
 export const Route = createFileRoute("/_admin/admin/vehicles/")({
@@ -38,6 +38,27 @@ export const Route = createFileRoute("/_admin/admin/vehicles/")({
 
 type VehicleStatus = "available" | "reserved" | "active_rental" | "maintenance" | "unavailable";
 const STATUSES: VehicleStatus[] = ["available", "reserved", "active_rental", "maintenance", "unavailable"];
+const SUPPORTED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const MAX_VEHICLE_IMAGES = 8;
+const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
+
+function validateVehicleImages(files: File[]): string | null {
+  if (files.length > MAX_VEHICLE_IMAGES) {
+    return `Select at most ${MAX_VEHICLE_IMAGES} vehicle images.`;
+  }
+
+  const unsupported = files.find((file) => !SUPPORTED_IMAGE_TYPES.has(file.type));
+  if (unsupported) {
+    return `${unsupported.name} is not supported. Use a JPEG, PNG, or WebP image.`;
+  }
+
+  const oversized = files.find((file) => file.size > MAX_IMAGE_SIZE_BYTES);
+  if (oversized) {
+    return `${oversized.name} is larger than the 5 MB limit.`;
+  }
+
+  return null;
+}
 
 function VehiclesPage() {
   const qc = useQueryClient();
@@ -271,10 +292,15 @@ function VehicleFormDialog({
   const [files, setFiles] = useState<File[]>([]);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [createdVehicle, setCreatedVehicle] = useState<ApiVehicle | null>(null);
+  const activeVehicle = vehicle ?? createdVehicle;
 
   // Reset state when dialog opens with a different vehicle
   const prevVehicleId = vehicle?.id;
   useEffect(() => {
+    if (!open) {
+      setCreatedVehicle(null);
+    }
     setFuelType(vehicle?.fuelType ?? "petrol");
     setTransmission(vehicle?.transmission ?? "automatic");
     setRentalType(vehicle?.rentalType === "with_driver" ? "with-driver" : "self-drive");
@@ -285,8 +311,16 @@ function VehicleFormDialog({
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setSaving(true);
     setFormError(null);
+
+    const imageError = validateVehicleImages(files);
+    if (imageError) {
+      setFormError(imageError);
+      toast.error(imageError);
+      return;
+    }
+
+    setSaving(true);
 
     const fd = new FormData(e.currentTarget);
 
@@ -317,13 +351,11 @@ function VehicleFormDialog({
     try {
       let saved: ApiVehicle;
 
-      if (vehicle) {
+      if (activeVehicle) {
         // Update existing vehicle
-        saved = await vehiclesApi.update(vehicle.id, payload);
+        saved = await vehiclesApi.update(activeVehicle.id, payload);
       } else {
-        // Create new vehicle — use api (Axios) so JWT token is injected automatically
-        const res = await api.post<{ data: { vehicle: ApiVehicle } }>("/vehicles", payload);
-        saved = res.data.data.vehicle;
+        saved = await vehiclesApi.create(payload);
       }
 
       // Upload images if any were selected
@@ -331,24 +363,22 @@ function VehicleFormDialog({
         try {
           await vehiclesApi.uploadImages(saved.id, files);
         } catch (uploadErr: unknown) {
-          // Vehicle was created — warn but don't block
-          const msg = uploadErr instanceof Error ? uploadErr.message : "Unknown upload error";
-          toast.warning(`Vehicle saved but images failed to upload: ${msg}`);
+          // The vehicle record was saved. Keep the dialog open and turn it into
+          // an edit form so a retry cannot create a duplicate vehicle.
+          if (!vehicle) setCreatedVehicle(saved);
+          const msg = `Vehicle saved, but the images could not be uploaded: ${getApiErrorMessage(uploadErr, "Unknown upload error")}`;
+          setFormError(`${msg} Please correct the issue and try again.`);
+          toast.error(msg);
           onSaved();
-          onOpenChange(false);
           return;
         }
       }
 
-      toast.success(vehicle ? "Vehicle updated." : "Vehicle created.");
+      toast.success(activeVehicle ? "Vehicle updated." : "Vehicle created.");
       onSaved();
       onOpenChange(false);
     } catch (err: unknown) {
-      const axiosErr = err as { response?: { data?: { message?: string; errors?: string[] } } };
-      const msg =
-        axiosErr?.response?.data?.errors?.join(", ") ??
-        axiosErr?.response?.data?.message ??
-        (err instanceof Error ? err.message : "Failed to save vehicle.");
+      const msg = getApiErrorMessage(err, "Failed to save vehicle.");
       setFormError(msg);
       toast.error(msg);
     } finally {
@@ -361,7 +391,9 @@ function VehicleFormDialog({
       <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
-            {vehicle ? `Edit ${vehicle.brand} ${vehicle.vehicleModel ?? vehicle.model}` : "Add vehicle"}
+            {activeVehicle
+              ? `Edit ${activeVehicle.brand} ${activeVehicle.vehicleModel ?? activeVehicle.model}`
+              : "Add vehicle"}
           </DialogTitle>
           <DialogDescription>All fields are saved to the database.</DialogDescription>
         </DialogHeader>
@@ -374,10 +406,10 @@ function VehicleFormDialog({
 
         <form className="space-y-4" onSubmit={handleSubmit}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="Brand" name="brand" defaultValue={vehicle?.brand} required />
-            <FormField label="Model" name="vehicleModel" defaultValue={vehicle?.vehicleModel ?? vehicle?.model} required />
-            <FormField label="Year" name="year" type="number" defaultValue={vehicle?.year ?? new Date().getFullYear()} required />
-            <FormField label="Daily price (RWF)" name="dailyPrice" type="number" defaultValue={vehicle?.dailyPrice} required />
+            <FormField label="Brand" name="brand" defaultValue={activeVehicle?.brand} required />
+            <FormField label="Model" name="vehicleModel" defaultValue={activeVehicle?.vehicleModel ?? activeVehicle?.model} required />
+            <FormField label="Year" name="year" type="number" defaultValue={activeVehicle?.year ?? new Date().getFullYear()} required />
+            <FormField label="Daily price (RWF)" name="dailyPrice" type="number" defaultValue={activeVehicle?.dailyPrice} required />
 
             {/* Fuel type — Select with exact enum values */}
             <div className="space-y-1.5">
@@ -405,13 +437,13 @@ function VehicleFormDialog({
               </Select>
             </div>
 
-            <FormField label="Seats" name="seats" type="number" defaultValue={vehicle?.seats ?? 5} required />
-            <FormField label="Doors" name="doors" type="number" defaultValue={vehicle?.doors ?? 4} required />
-            <FormField label="Luggage capacity" name="luggage" type="number" defaultValue={vehicle?.luggage ?? 2} placeholder="e.g. 3" />
-            <FormField label="Category" name="category" defaultValue={vehicle?.category} placeholder="e.g. Compact SUV, Sedan, Minibus" />
-            <FormField label="Fuel consumption" name="consumption" defaultValue={vehicle?.consumption} placeholder="e.g. 8.5 L / 100 km" />
-            <FormField label="Plate number" name="plateNumber" defaultValue={vehicle?.plateNumber} required />
-            <FormField label="Colour" name="color" defaultValue={vehicle?.color} placeholder="e.g. White" />
+            <FormField label="Seats" name="seats" type="number" defaultValue={activeVehicle?.seats ?? 5} required />
+            <FormField label="Doors" name="doors" type="number" defaultValue={activeVehicle?.doors ?? 4} required />
+            <FormField label="Luggage capacity" name="luggage" type="number" defaultValue={activeVehicle?.luggage ?? 2} placeholder="e.g. 3" />
+            <FormField label="Category" name="category" defaultValue={activeVehicle?.category} placeholder="e.g. Compact SUV, Sedan, Minibus" />
+            <FormField label="Fuel consumption" name="consumption" defaultValue={activeVehicle?.consumption} placeholder="e.g. 8.5 L / 100 km" />
+            <FormField label="Plate number" name="plateNumber" defaultValue={activeVehicle?.plateNumber} required />
+            <FormField label="Colour" name="color" defaultValue={activeVehicle?.color} placeholder="e.g. White" />
 
             {/* Air conditioning toggle */}
             <div className="flex items-center gap-3 rounded-xl border border-border/70 bg-surface/60 p-3">
@@ -422,7 +454,7 @@ function VehicleFormDialog({
                 type="checkbox"
                 id="ac-toggle"
                 name="airConditioning"
-                defaultChecked={vehicle?.airConditioning ?? true}
+                defaultChecked={activeVehicle?.airConditioning ?? true}
                 className="size-4 rounded"
               />
             </div>
@@ -433,7 +465,7 @@ function VehicleFormDialog({
             <Label>Description <span className="text-xs text-muted-foreground">(shown in catalog)</span></Label>
             <textarea
               name="description"
-              defaultValue={vehicle?.description ?? ""}
+              defaultValue={activeVehicle?.description ?? ""}
               rows={3}
               placeholder="Brief description shown to customers on the public website..."
               className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
@@ -445,7 +477,7 @@ function VehicleFormDialog({
             <Label>Features <span className="text-xs text-muted-foreground">(one per line)</span></Label>
             <textarea
               name="featuresText"
-              defaultValue={(vehicle?.features ?? []).join("\n")}
+              defaultValue={(activeVehicle?.features ?? []).join("\n")}
               rows={4}
               placeholder={"Bluetooth audio\nReverse camera\nCruise control\nAirbags"}
               className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
@@ -458,7 +490,7 @@ function VehicleFormDialog({
             <Input
               id="vehicle-images"
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp"
               multiple
               onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
               className="h-11 cursor-pointer rounded-xl py-2 file:mr-3 file:rounded-lg file:border-0 file:bg-surface file:px-3 file:py-1.5 file:text-xs file:font-semibold"
@@ -491,7 +523,7 @@ function VehicleFormDialog({
 
           <Button type="submit" className="w-full rounded-xl" disabled={saving}>
             {saving && <Loader2 className="size-4 animate-spin" />}
-            {vehicle ? "Save changes" : "Create vehicle"}
+            {activeVehicle ? "Save changes" : "Create vehicle"}
           </Button>
         </form>
       </DialogContent>

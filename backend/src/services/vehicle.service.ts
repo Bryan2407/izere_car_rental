@@ -9,7 +9,8 @@ import mongoose, { SortOrder } from 'mongoose';
 type MongoFilter = Record<string, any>;
 import Vehicle, { IVehicleDocument } from '../models/Vehicle.model';
 import cloudinaryService from './cloudinary.service';
-import { notFound, conflict } from '../utils/appError';
+import { badRequest, notFound, conflict } from '../utils/appError';
+import { MAX_VEHICLE_IMAGES } from '../constants';
 import { buildPagination } from '../utils/apiResponse';
 import { ApiResponse } from '../interfaces';
 import {
@@ -141,6 +142,10 @@ export class VehicleService {
   ): Promise<IVehicleDocument> {
     const vehicle = await Vehicle.findById(id);
     if (!vehicle || !vehicle.isActive) throw notFound('Vehicle');
+
+    if (vehicle.images.length + files.length > MAX_VEHICLE_IMAGES) {
+      throw badRequest(`A vehicle can have at most ${MAX_VEHICLE_IMAGES} images`);
+    }
 
     const updatedImages = await cloudinaryService.uploadVehicleImages(
       files,

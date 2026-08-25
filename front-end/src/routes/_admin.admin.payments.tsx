@@ -82,7 +82,11 @@ function PaymentsPage() {
         description="Deposits, balances and payment records."
         action={
           <div className="flex gap-2">
-            <Button variant="outline" className="rounded-xl">
+            <Button
+              variant="outline"
+              className="rounded-xl"
+              onClick={() => toast.info("Payment export will be available soon.")}
+            >
               <Download className="size-4" /> Export
             </Button>
             <VerifyPaymentDialog onVerified={() => void 0} />

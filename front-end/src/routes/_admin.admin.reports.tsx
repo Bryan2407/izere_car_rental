@@ -6,6 +6,7 @@ import {
 } from "recharts";
 import { CalendarDays, Car, Download, TrendingUp, Wallet } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -112,7 +113,11 @@ function ReportsPage() {
                 ))}
               </SelectContent>
             </Select>
-            <Button variant="outline" className="rounded-xl">
+            <Button
+              variant="outline"
+              className="rounded-xl"
+              onClick={() => toast.info("Report export will be available soon.")}
+            >
               <Download className="size-4" /> Export
             </Button>
           </div>

@@ -17,11 +17,6 @@ function AdminShellRoute() {
     }
   }, [navigate]);
 
-  // If no token, render nothing while the redirect fires.
-  if (typeof window !== "undefined" && !tokenStore.get()) {
-    return null;
-  }
-
   return (
     <AdminLayout>
       <Outlet />

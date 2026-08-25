@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CalendarX2, Download, Search } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -90,7 +91,11 @@ function BookingsPage() {
         title="Reservations"
         description={`${pagination?.total ?? 0} reservations`}
         action={
-          <Button variant="outline" className="rounded-xl">
+          <Button
+            variant="outline"
+            className="rounded-xl"
+            onClick={() => toast.info("Reservation export will be available soon.")}
+          >
             <Download className="size-4" /> Export
           </Button>
         }

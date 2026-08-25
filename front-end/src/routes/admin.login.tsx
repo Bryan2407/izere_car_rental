@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { useAuth } from "@/lib/auth-context";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/admin/login")({
   head: () => ({
@@ -38,6 +39,7 @@ function AdminLoginPage() {
     e.preventDefault();
     try {
       await login(email, password);
+      toast.success("Signed in successfully.");
       await navigate({ to: "/admin" });
     } catch {
       // error is already stored in loginError from context
