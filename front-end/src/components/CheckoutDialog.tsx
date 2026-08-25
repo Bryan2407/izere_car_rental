@@ -25,12 +25,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import mtnLogo from "@/assets/mtn-momo.svg.asset.json";
-import airtelLogo from "@/assets/airtel-money.svg.asset.json";
 import { formatRWF, type Car } from "@/data/cars";
 import { getLocation } from "@/data/locations";
 import { useLanguage } from "@/lib/language-context";
 import { customersApi, bookingsApi, paymentsApi } from "@/lib/api";
+
+const MTN_MOMO_LOGO_URL = "https://momoapi.mtn.com/content/momo_mtnb.png";
+const AIRTEL_LOGO_URL = "https://upload.wikimedia.org/wikipedia/commons/1/18/Airtel_logo.svg";
 
 export const DEPOSIT_RATE = 0.2;
 
@@ -397,7 +398,11 @@ export function CheckoutDialog({
               onClick={() => void payWith("mtn")}
               className="flex flex-col items-center gap-3 rounded-2xl border-2 border-border/70 bg-surface p-5 transition-colors hover:border-primary"
             >
-              <img src={mtnLogo.url} alt="MTN Mobile Money" className="h-14 w-auto" />
+              <img
+                src={MTN_MOMO_LOGO_URL}
+                alt="MTN Mobile Money"
+                className="h-14 w-auto max-w-40 object-contain"
+              />
               <span className="text-sm font-bold">MTN Mobile Money</span>
             </button>
             <button
@@ -405,7 +410,11 @@ export function CheckoutDialog({
               onClick={() => void payWith("airtel")}
               className="flex flex-col items-center gap-3 rounded-2xl border-2 border-border/70 bg-surface p-5 transition-colors hover:border-primary"
             >
-              <img src={airtelLogo.url} alt="Airtel Money" className="h-14 w-auto" />
+              <img
+                src={AIRTEL_LOGO_URL}
+                alt="Airtel Money"
+                className="h-14 w-auto max-w-40 object-contain"
+              />
               <span className="text-sm font-bold">Airtel Money</span>
             </button>
           </div>
