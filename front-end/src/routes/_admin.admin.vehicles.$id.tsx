@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Wrench } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
+import { ArrowLeft, Loader2, Star, Wrench } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { BookingStatusPill, PageHeading, VehicleStatusPill, formatRWF } from "@/components/admin/ui";
 import { RentalTypeBadge } from "@/components/RentalTypeBadge";
-import { vehiclesApi, bookingsApi } from "@/lib/api";
+import { bookingsApi, getApiErrorMessage, vehiclesApi } from "@/lib/api";
 
 export const Route = createFileRoute("/_admin/admin/vehicles/$id")({
   head: () => ({ meta: [{ title: "Vehicle details — Izere Car Rental Admin" }, { name: "robots", content: "noindex" }] }),
@@ -19,6 +20,7 @@ export const Route = createFileRoute("/_admin/admin/vehicles/$id")({
 function VehicleDetailPage() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
+  const qc = useQueryClient();
 
   const { data: vehicle, isLoading: vLoading } = useQuery({
     queryKey: ["vehicles", "detail", id],
@@ -30,6 +32,17 @@ function VehicleDetailPage() {
     queryKey: ["bookings", "by-vehicle", id],
     queryFn: () => bookingsApi.list({ vehicleId: id, limit: 20, sort: "createdAt", order: "desc" }),
     enabled: !!id,
+  });
+
+  const setPrimaryImage = useMutation({
+    mutationFn: (publicId: string) => vehiclesApi.setPrimaryImage(id, publicId),
+    onSuccess: (updated) => {
+      qc.setQueryData(["vehicles", "detail", id], updated);
+      qc.invalidateQueries({ queryKey: ["vehicles"] });
+      toast.success("Primary vehicle image updated.");
+    },
+    onError: (error: unknown) =>
+      toast.error(getApiErrorMessage(error, "Failed to set the primary image.")),
   });
 
   if (vLoading) {
@@ -51,7 +64,6 @@ function VehicleDetailPage() {
   }
 
   const bookings = bookingsData?.data ?? [];
-  const primaryImg = vehicle.images.find((i) => i.isPrimary)?.url ?? vehicle.images[0]?.url;
   const name = `${vehicle.brand} ${vehicle.vehicleModel ?? vehicle.model ?? ""}`;
 
   return (
@@ -64,16 +76,47 @@ function VehicleDetailPage() {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="gap-0 overflow-hidden rounded-2xl border-border/70 p-0 shadow-card lg:col-span-2">
-          {/* Images */}
-          <div className="grid grid-cols-3 gap-1 bg-surface">
+          <div className="border-b border-border/70 px-5 py-4">
+            <p className="text-sm font-bold">Vehicle images</p>
+            <p className="text-xs text-muted-foreground">Choose which image is shown first to customers.</p>
+          </div>
+          <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
             {vehicle.images.length === 0 ? (
-              <div className="col-span-3 flex aspect-[16/9] items-center justify-center bg-surface text-muted-foreground text-sm">
+              <div className="col-span-full flex aspect-[16/9] items-center justify-center rounded-xl bg-surface text-sm text-muted-foreground">
                 No images
               </div>
             ) : (
-              vehicle.images.slice(0, 3).map((img, i) => (
-                <img key={img.publicId} src={img.url} alt={`${name} photo ${i + 1}`}
-                  className={i === 0 ? "col-span-3 aspect-[16/9] w-full object-cover" : "aspect-[4/3] w-full object-cover"} />
+              vehicle.images.map((img, i) => (
+                <figure key={img.publicId} className="overflow-hidden rounded-xl border border-border/70 bg-background">
+                  <img
+                    src={img.url}
+                    alt={`${name} photo ${i + 1}`}
+                    className="aspect-[4/3] w-full object-cover"
+                  />
+                  <figcaption className="flex items-center justify-between gap-2 p-2">
+                    {img.isPrimary ? (
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-primary">
+                        <Star className="size-3 fill-current" /> Primary image
+                      </span>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">Vehicle image</span>
+                    )}
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={img.isPrimary ? "soft" : "outline"}
+                      disabled={img.isPrimary || setPrimaryImage.isPending}
+                      onClick={() => setPrimaryImage.mutate(img.publicId)}
+                    >
+                      {setPrimaryImage.isPending && setPrimaryImage.variables === img.publicId ? (
+                        <Loader2 className="animate-spin" />
+                      ) : (
+                        <Star />
+                      )}
+                      {img.isPrimary ? "Primary" : "Set primary"}
+                    </Button>
+                  </figcaption>
+                </figure>
               ))
             )}
           </div>

@@ -272,6 +272,13 @@ export const vehiclesApi = {
     );
     return res.data.data.vehicle;
   },
+
+  setPrimaryImage: async (id: string, publicId: string): Promise<ApiVehicle> => {
+    const res = await api.patch<{ data: { vehicle: ApiVehicle } }>(
+      `/vehicles/${id}/images/${encodeURIComponent(publicId)}/primary`,
+    );
+    return res.data.data.vehicle;
+  },
 };
 
 // ── Availability ──────────────────────────────────────────────────────────────

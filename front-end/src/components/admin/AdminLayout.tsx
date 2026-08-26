@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import {
   Bell,
   CalendarDays,
@@ -35,7 +36,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
-import { notifications } from "@/data/admin";
+import { bookingsApi, type ApiBooking } from "@/lib/api";
 import { toast } from "sonner";
 
 export const NAV = [
@@ -159,11 +160,31 @@ function GlobalSearch() {
 }
 
 function NotificationBell() {
-  const unread = notifications.filter((n) => n.unread).length;
+  const { data } = useQuery({
+    queryKey: ["bookings", "pending-notifications"],
+    queryFn: () =>
+      bookingsApi.list({
+        status: "pending",
+        limit: 100,
+        sort: "createdAt",
+        order: "desc",
+      }),
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+  });
+  const bookings = data?.data ?? [];
+  const pagination = data?.pagination as { total?: unknown } | undefined;
+  const unread = typeof pagination?.total === "number" ? pagination.total : bookings.length;
+
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative rounded-xl" aria-label="Notifications">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="relative rounded-xl"
+          aria-label={unread > 0 ? `${unread} pending reservations` : "Notifications"}
+        >
           <Bell className="size-5" />
           {unread > 0 && (
             <span className="absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-primary-foreground">
@@ -175,22 +196,49 @@ function NotificationBell() {
       <PopoverContent align="end" className="w-80 p-0">
         <div className="border-b border-border/70 px-4 py-3">
           <p className="text-sm font-bold">Notification centre</p>
-          <p className="text-xs text-muted-foreground">{unread} unread</p>
+          <p className="text-xs text-muted-foreground">
+            {unread === 0
+              ? "No pending reservations"
+              : `${unread} pending ${unread === 1 ? "reservation" : "reservations"}`}
+          </p>
         </div>
         <ScrollArea className="max-h-80">
-          <ul className="divide-y divide-border/60">
-            {notifications.map((n) => (
-              <li key={n.id} className={cn("px-4 py-3", n.unread && "bg-surface/60")}>
-                <p className="text-xs font-bold uppercase tracking-wide text-primary">{n.type}</p>
-                <p className="mt-0.5 text-sm">{n.message}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{n.time}</p>
-              </li>
-            ))}
-          </ul>
+          {bookings.length === 0 ? (
+            <p className="px-4 py-6 text-center text-sm text-muted-foreground">
+              There are no new reservations to review.
+            </p>
+          ) : (
+            <ul className="divide-y divide-border/60">
+              {bookings.map((booking) => (
+                <li key={booking.id} className="bg-surface/60">
+                  <Link
+                    to="/admin/bookings/$code"
+                    params={{ code: booking.bookingCode }}
+                    className="block px-4 py-3 transition-colors hover:bg-surface"
+                  >
+                    <p className="text-xs font-bold uppercase tracking-wide text-primary">New reservation</p>
+                    <p className="mt-0.5 text-sm font-semibold">
+                      {booking.bookingCode} · {bookingCustomerName(booking)}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Created {new Date(booking.createdAt).toLocaleDateString()}
+                    </p>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </ScrollArea>
       </PopoverContent>
     </Popover>
   );
+}
+
+function bookingCustomerName(booking: ApiBooking): string {
+  if (typeof booking.customer === "object" && booking.customer) {
+    return `${booking.customer.firstName} ${booking.customer.lastName}`.trim();
+  }
+  return "Customer";
 }
 
 function Breadcrumbs() {
