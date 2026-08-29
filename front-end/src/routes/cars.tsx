@@ -51,6 +51,11 @@ export const Route = createFileRoute("/cars")({
  */
 function apiVehicleToCar(v: ApiVehicle, lang: Lang): Car {
   const name = `${v.brand} ${v.vehicleModel ?? v.model ?? ""}`.trim();
+  const primaryImage = v.images.find((image) => image.isPrimary);
+  const orderedImages = primaryImage
+    ? [primaryImage, ...v.images.filter((image) => image.publicId !== primaryImage.publicId)]
+    : v.images;
+
   return {
     id: v.id,
     rentalType: v.rentalType === "with_driver" ? "with-driver" : "self-drive",
@@ -66,7 +71,9 @@ function apiVehicleToCar(v: ApiVehicle, lang: Lang): Car {
     drivetrain: { en: "—", rw: "—" },
     consumption: v.consumption ?? "—",
     airConditioning: v.airConditioning ?? true,
-    images: v.images.map((i) => resolveApiAssetUrl(i.url)),
+    // CarCard displays `images[0]`, so ensure the admin-selected cover is
+    // always the first image shown in the public catalogue and detail modal.
+    images: orderedImages.map((image) => resolveApiAssetUrl(image.url)),
     description: {
       en: v.description ?? `${name} — ${v.year}`,
       rw: v.description ?? `${name} — ${v.year}`,
