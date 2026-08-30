@@ -6,6 +6,7 @@
 import { Router } from 'express';
 import authRoutes from './auth.routes';
 import vehicleRoutes from './vehicle.routes';
+import vehicleCategoryRoutes from './vehicleCategory.routes';
 import bookingRoutes from './booking.routes';
 import customerRoutes from './customer.routes';
 import paymentRoutes from './payment.routes';
@@ -19,6 +20,7 @@ const router = Router();
 
 router.use('/auth', authRoutes);
 router.use('/vehicles', vehicleRoutes);
+router.use('/vehicle-categories', vehicleCategoryRoutes);
 router.use('/bookings', bookingRoutes);
 router.use('/customers', customerRoutes);
 router.use('/payments', paymentRoutes);

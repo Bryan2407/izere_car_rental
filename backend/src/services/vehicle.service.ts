@@ -8,6 +8,7 @@ import mongoose, { SortOrder } from 'mongoose';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type MongoFilter = Record<string, any>;
 import Vehicle, { IVehicleDocument } from '../models/Vehicle.model';
+import vehicleCategoryService from './vehicleCategory.service';
 import cloudinaryService from './cloudinary.service';
 import { badRequest, notFound, conflict } from '../utils/appError';
 import { MAX_VEHICLE_IMAGES } from '../constants';
@@ -27,7 +28,15 @@ export class VehicleService {
     const existing = await Vehicle.findOne({ plateNumber: input.plateNumber.toUpperCase() });
     if (existing) throw conflict(`A vehicle with plate number '${input.plateNumber}' already exists`);
 
-    const vehicle = await Vehicle.create({ ...input, createdBy });
+    const category = input.categoryId
+      ? await vehicleCategoryService.getCategoryById(input.categoryId)
+      : undefined;
+
+    const vehicle = await Vehicle.create({
+      ...input,
+      ...(category && { category: category.name, categoryId: category._id }),
+      createdBy,
+    });
     return vehicle;
   }
 
@@ -95,9 +104,18 @@ export class VehicleService {
       if (existing) throw conflict(`Plate number '${input.plateNumber}' is already in use`);
     }
 
+    const category = input.categoryId
+      ? await vehicleCategoryService.getCategoryById(input.categoryId)
+      : undefined;
+
     const vehicle = await Vehicle.findByIdAndUpdate(
       id,
-      { $set: input },
+      {
+        $set: {
+          ...input,
+          ...(category && { category: category.name, categoryId: category._id }),
+        },
+      },
       { new: true, runValidators: true },
     );
 

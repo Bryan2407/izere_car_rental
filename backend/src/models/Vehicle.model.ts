@@ -31,6 +31,7 @@ export interface IVehicleDocument extends Document {
   color?: string;
   mileage?: number;
   category?: string;
+  categoryId?: Types.ObjectId;
   consumption?: string;
   luggage?: number;
   airConditioning?: boolean;
@@ -75,6 +76,9 @@ const vehicleSchema = new Schema<IVehicleDocument>(
     mileage: { type: Number, min: 0 },
     // New fields for the public catalog detail view
     category: { type: String, trim: true },           // e.g. "Compact SUV", "Sedan"
+    // Keeps the category selection linked to its own name and description record.
+    // The category text remains for backwards compatibility with existing vehicles.
+    categoryId: { type: Schema.Types.ObjectId, ref: 'VehicleCategory' },
     consumption: { type: String, trim: true },        // e.g. "8.5 L / 100 km"
     luggage: { type: Number, min: 0, default: 0 },   // luggage capacity
     airConditioning: { type: Boolean, default: true },

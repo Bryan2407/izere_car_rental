@@ -24,6 +24,7 @@ export const createVehicleSchema = z.object({
   color: z.string().max(30).trim().optional(),
   mileage: z.number().min(0).optional(),
   category: z.string().max(50).trim().optional(),
+  categoryId: z.string().regex(/^[a-f\d]{24}$/i, 'Invalid category ID').optional(),
   consumption: z.string().max(30).trim().optional(),  // "8.5 L / 100 km"
   luggage: z.number().int().min(0).max(20).optional(),
   airConditioning: z.boolean().optional(),

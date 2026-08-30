@@ -212,6 +212,7 @@ export type ApiVehicle = {
   features?: string[];
   // New catalog fields
   category?: string;
+  categoryId?: string;
   consumption?: string;
   luggage?: number;
   airConditioning?: boolean;
@@ -231,6 +232,14 @@ export type VehicleListResponse = {
     hasNextPage: boolean;
     hasPrevPage: boolean;
   };
+};
+
+export type ApiVehicleCategory = {
+  id: string;
+  name: string;
+  description: string;
+  createdAt: string;
+  updatedAt: string;
 };
 
 export const vehiclesApi = {
@@ -278,6 +287,18 @@ export const vehiclesApi = {
       `/vehicles/${id}/images/${encodeURIComponent(publicId)}/primary`,
     );
     return res.data.data.vehicle;
+  },
+};
+
+export const vehicleCategoriesApi = {
+  list: async (): Promise<ApiVehicleCategory[]> => {
+    const res = await api.get<{ data: { categories: ApiVehicleCategory[] } }>("/vehicle-categories");
+    return res.data.data.categories ?? [];
+  },
+
+  create: async (data: Pick<ApiVehicleCategory, "name" | "description">): Promise<ApiVehicleCategory> => {
+    const res = await api.post<{ data: { category: ApiVehicleCategory } }>("/vehicle-categories", data);
+    return res.data.data.category;
   },
 };
 

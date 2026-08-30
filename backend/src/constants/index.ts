@@ -97,6 +97,7 @@ export const AUDIT_ACTIONS = {
   VEHICLE_CREATED: 'vehicle_created',
   VEHICLE_UPDATED: 'vehicle_updated',
   VEHICLE_DELETED: 'vehicle_deleted',
+  VEHICLE_CATEGORY_CREATED: 'vehicle_category_created',
   BOOKING_CREATED: 'booking_created',
   BOOKING_CONFIRMED: 'booking_confirmed',
   BOOKING_CANCELLED: 'booking_cancelled',

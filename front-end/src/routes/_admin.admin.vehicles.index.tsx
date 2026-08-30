@@ -23,7 +23,13 @@ import {
 } from "@/components/ui/alert-dialog";
 import { EmptyState, PageHeading, VehicleStatusPill, formatRWF } from "@/components/admin/ui";
 import { RentalTypeBadge } from "@/components/RentalTypeBadge";
-import { getApiErrorMessage, vehiclesApi, type ApiVehicle } from "@/lib/api";
+import {
+  getApiErrorMessage,
+  vehicleCategoriesApi,
+  vehiclesApi,
+  type ApiVehicle,
+  type ApiVehicleCategory,
+} from "@/lib/api";
 import type { RentalType } from "@/data/cars";
 
 export const Route = createFileRoute("/_admin/admin/vehicles/")({
@@ -66,6 +72,7 @@ function VehiclesPage() {
   const [filter, setFilter] = useState<VehicleStatus | "all">("all");
   const [editing, setEditing] = useState<ApiVehicle | null>(null);
   const [creating, setCreating] = useState(false);
+  const [creatingCategory, setCreatingCategory] = useState(false);
   const [deleting, setDeleting] = useState<ApiVehicle | null>(null);
 
   // ── Fetch vehicles ──
@@ -75,6 +82,11 @@ function VehiclesPage() {
   });
 
   const vehicles = data?.data ?? [];
+
+  const { data: categories = [], isLoading: isLoadingCategories } = useQuery({
+    queryKey: ["vehicle-categories"],
+    queryFn: vehicleCategoriesApi.list,
+  });
 
   const list = vehicles.filter(
     (v) =>
@@ -223,12 +235,21 @@ function VehiclesPage() {
         </div>
       )}
 
-      <Button
-        onClick={() => setCreating(true)}
-        className="fixed bottom-6 right-6 z-30 h-14 rounded-full px-6 shadow-card"
-      >
-        <Plus className="size-5" /> Add Vehicle
-      </Button>
+      <div className="fixed bottom-6 right-6 z-30 flex gap-3">
+        <Button
+          variant="outline"
+          onClick={() => setCreatingCategory(true)}
+          className="h-14 rounded-full bg-background px-6 shadow-card"
+        >
+          <Plus className="size-5" /> Add Category
+        </Button>
+        <Button
+          onClick={() => setCreating(true)}
+          className="h-14 rounded-full px-6 shadow-card"
+        >
+          <Plus className="size-5" /> Add Vehicle
+        </Button>
+      </div>
 
       <VehicleFormDialog
         vehicle={editing}
@@ -237,6 +258,14 @@ function VehiclesPage() {
           if (!o) { setEditing(null); setCreating(false); }
         }}
         onSaved={() => qc.invalidateQueries({ queryKey: ["vehicles"] })}
+        categories={categories}
+        isLoadingCategories={isLoadingCategories}
+      />
+
+      <VehicleCategoryFormDialog
+        open={creatingCategory}
+        onOpenChange={setCreatingCategory}
+        onSaved={() => qc.invalidateQueries({ queryKey: ["vehicle-categories"] })}
       />
 
       <AlertDialog open={deleting !== null} onOpenChange={(o) => !o && setDeleting(null)}>
@@ -278,17 +307,22 @@ function VehicleFormDialog({
   open,
   onOpenChange,
   onSaved,
+  categories,
+  isLoadingCategories,
 }: {
   vehicle: ApiVehicle | null;
   open: boolean;
   onOpenChange: (o: boolean) => void;
   onSaved: () => void;
+  categories: ApiVehicleCategory[];
+  isLoadingCategories: boolean;
 }) {
   const [rentalType, setRentalType] = useState<RentalType>(
     vehicle?.rentalType === "with_driver" ? "with-driver" : "self-drive",
   );
   const [fuelType, setFuelType] = useState(vehicle?.fuelType ?? "petrol");
   const [transmission, setTransmission] = useState(vehicle?.transmission ?? "automatic");
+  const [categoryId, setCategoryId] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -304,10 +338,14 @@ function VehicleFormDialog({
     setFuelType(vehicle?.fuelType ?? "petrol");
     setTransmission(vehicle?.transmission ?? "automatic");
     setRentalType(vehicle?.rentalType === "with_driver" ? "with-driver" : "self-drive");
+    const existingCategory = categories.find(
+      (category) => category.id === vehicle?.categoryId || category.name === vehicle?.category,
+    );
+    setCategoryId(existingCategory?.id ?? "");
     setFormError(null);
     setFiles([]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [prevVehicleId, open]);
+  }, [prevVehicleId, open, categories]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -337,7 +375,7 @@ function VehicleFormDialog({
       rentalType: rentalType === "with-driver" ? "with_driver" : "self_drive",
       // New fields
       luggage: Number(fd.get("luggage") || 0),
-      category: String(fd.get("category") ?? "").trim() || undefined,
+      categoryId: categoryId || undefined,
       consumption: String(fd.get("consumption") ?? "").trim() || undefined,
       color: String(fd.get("color") ?? "").trim() || undefined,
       airConditioning: (fd.get("airConditioning") as string | null) === "on",
@@ -440,7 +478,12 @@ function VehicleFormDialog({
             <FormField label="Seats" name="seats" type="number" defaultValue={activeVehicle?.seats ?? 5} required />
             <FormField label="Doors" name="doors" type="number" defaultValue={activeVehicle?.doors ?? 4} required />
             <FormField label="Luggage capacity" name="luggage" type="number" defaultValue={activeVehicle?.luggage ?? 2} placeholder="e.g. 3" />
-            <FormField label="Category" name="category" defaultValue={activeVehicle?.category} placeholder="e.g. Compact SUV, Sedan, Minibus" />
+            <VehicleCategorySelect
+              categories={categories}
+              categoryId={categoryId}
+              isLoading={isLoadingCategories}
+              onValueChange={setCategoryId}
+            />
             <FormField label="Fuel consumption" name="consumption" defaultValue={activeVehicle?.consumption} placeholder="e.g. 8.5 L / 100 km" />
             <FormField label="Plate number" name="plateNumber" defaultValue={activeVehicle?.plateNumber} required />
             <FormField label="Colour" name="color" defaultValue={activeVehicle?.color} placeholder="e.g. White" />
@@ -524,6 +567,144 @@ function VehicleFormDialog({
           <Button type="submit" className="w-full rounded-xl" disabled={saving}>
             {saving && <Loader2 className="size-4 animate-spin" />}
             {activeVehicle ? "Save changes" : "Create vehicle"}
+          </Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function VehicleCategorySelect({
+  categories,
+  categoryId,
+  isLoading,
+  onValueChange,
+}: {
+  categories: ApiVehicleCategory[];
+  categoryId: string;
+  isLoading: boolean;
+  onValueChange: (value: string) => void;
+}) {
+  const selectedCategory = categories.find((category) => category.id === categoryId);
+
+  return (
+    <div className="space-y-1.5">
+      <Label>Category</Label>
+      <Select
+        value={categoryId || undefined}
+        onValueChange={onValueChange}
+        disabled={isLoading || categories.length === 0}
+      >
+        <SelectTrigger className="h-10 rounded-xl">
+          <SelectValue placeholder={isLoading ? "Loading categories..." : "Select a category"} />
+        </SelectTrigger>
+        <SelectContent>
+          {categories.map((category) => (
+            <SelectItem key={category.id} value={category.id}>
+              {category.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {!isLoading && categories.length === 0 && (
+        <p className="text-xs text-muted-foreground">Create a category first to select it here.</p>
+      )}
+      {selectedCategory && (
+        <p className="text-xs text-muted-foreground">{selectedCategory.description}</p>
+      )}
+    </div>
+  );
+}
+
+function VehicleCategoryFormDialog({
+  open,
+  onOpenChange,
+  onSaved,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSaved: () => void;
+}) {
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setFormError(null);
+
+    const formData = new FormData(e.currentTarget);
+    const name = String(formData.get("name") ?? "").trim();
+    const description = String(formData.get("description") ?? "").trim();
+
+    if (!name || !description) {
+      setFormError("Category name and description are required.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await vehicleCategoriesApi.create({ name, description });
+      toast.success("Category created.");
+      onSaved();
+      onOpenChange(false);
+    } catch (err: unknown) {
+      const message = getApiErrorMessage(err, "Failed to create category.");
+      setFormError(message);
+      toast.error(message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) setFormError(null);
+        onOpenChange(nextOpen);
+      }}
+    >
+      <DialogContent className="rounded-2xl sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Add category</DialogTitle>
+          <DialogDescription>
+            Describe the vehicle category. Individual vehicles keep their own descriptions.
+          </DialogDescription>
+        </DialogHeader>
+
+        {formError && (
+          <div className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+            {formError}
+          </div>
+        )}
+
+        <form className="space-y-4" onSubmit={handleSubmit}>
+          <div className="space-y-1.5">
+            <Label htmlFor="category-name">Name</Label>
+            <Input
+              id="category-name"
+              name="name"
+              required
+              maxLength={50}
+              placeholder="e.g. Compact SUV"
+              className="h-10 rounded-xl"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="category-description">Description</Label>
+            <textarea
+              id="category-description"
+              name="description"
+              required
+              maxLength={500}
+              rows={4}
+              placeholder="Describe the type of vehicles in this category..."
+              className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+            />
+          </div>
+          <Button type="submit" className="w-full rounded-xl" disabled={saving}>
+            {saving && <Loader2 className="size-4 animate-spin" />}
+            Create category
           </Button>
         </form>
       </DialogContent>
