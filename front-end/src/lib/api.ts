@@ -459,6 +459,8 @@ export const bookingsApi = {
     endDate: Date;
     pickupLocation: string;
     dropoffLocation?: string;
+    pickupTime?: string;
+    returnTime?: string;
     rentalType: string;
     notes?: string;
   }): Promise<ApiBooking> => {

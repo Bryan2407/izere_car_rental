@@ -15,6 +15,7 @@ import reportRoutes from './report.routes';
 import usersRoutes from './users.routes';
 import settingsRoutes from './settings.routes';
 import webhookRoutes from './webhook.routes';
+import vehicleCategoriesRoutes from './vehicle-categories.routes';
 
 const router = Router();
 
@@ -29,5 +30,6 @@ router.use('/reports', reportRoutes);
 router.use('/users', usersRoutes);
 router.use('/settings', settingsRoutes);
 router.use('/webhooks', webhookRoutes);
+router.use('/vehicle-categories', vehicleCategoriesRoutes);
 
 export default router;

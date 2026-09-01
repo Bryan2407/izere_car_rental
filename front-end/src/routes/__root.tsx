@@ -7,14 +7,16 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { LanguageProvider, useLanguage } from "../lib/language-context";
 import { AuthProvider } from "../lib/auth-context";
 import { LanguageModal } from "../components/LanguageModal";
+import { CategoryModal } from "../components/CategoryModal";
 import { Toaster } from "../components/ui/sonner";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import type { ApiVehicleCategory } from "../lib/api";
 
 function NotFoundComponent() {
   return (
@@ -126,7 +128,35 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function LanguageGate() {
   const { lang, setLang } = useLanguage();
-  return <LanguageModal open={lang === null} onSelect={setLang} />;
+  // Step 1: language not yet chosen
+  const [categoryOpen, setCategoryOpen] = useState(false);
+  // Store selected category in sessionStorage so it survives navigation
+  const CATEGORY_KEY = "izere.category";
+
+  function handleLanguageSelect(l: Parameters<typeof setLang>[0]) {
+    setLang(l);
+    // After language chosen, open category modal (only on first visit)
+    const stored = typeof sessionStorage !== "undefined"
+      ? sessionStorage.getItem(CATEGORY_KEY)
+      : null;
+    if (stored === null) {
+      setCategoryOpen(true);
+    }
+  }
+
+  function handleCategorySelect(cat: ApiVehicleCategory | null) {
+    if (typeof sessionStorage !== "undefined") {
+      sessionStorage.setItem(CATEGORY_KEY, cat ? cat.id : "all");
+    }
+    setCategoryOpen(false);
+  }
+
+  return (
+    <>
+      <LanguageModal open={lang === null} onSelect={handleLanguageSelect} />
+      <CategoryModal open={categoryOpen} onSelect={handleCategorySelect} />
+    </>
+  );
 }
 
 function RootComponent() {

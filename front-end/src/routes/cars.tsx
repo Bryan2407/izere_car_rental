@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { format, differenceInCalendarDays } from "date-fns";
+
+/** Calendar-day rental days: both pickup and return day count. */
+function calendarRentalDays(from: Date, to: Date): number {
+  return Math.max(1, differenceInCalendarDays(to, from) + 1);
+}
 import { ArrowLeft, CalendarRange, Clock, Loader2, MapPin } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 
@@ -120,7 +125,7 @@ function CarsPage() {
   const { data: apiVehicles, isLoading, isError } = useQuery({
     queryKey: ["availability", search.from, search.to],
     queryFn: () => availabilityApi.getAvailable(from!, to!),
-    enabled: from !== null && to !== null && to > from,
+    enabled: from !== null && to !== null && to >= from,
     staleTime: 60 * 1000,
   });
 
@@ -128,7 +133,7 @@ function CarsPage() {
     apiVehicleToCar(v, lang ?? "en"),
   );
 
-  const days = from && to ? Math.max(1, differenceInCalendarDays(to, from)) : 0;
+  const days = from && to ? calendarRentalDays(from, to) : 0;
 
   return (
     <div className="flex min-h-screen flex-col bg-background">

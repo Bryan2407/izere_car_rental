@@ -33,9 +33,19 @@ import { customersApi, bookingsApi, paymentsApi } from "@/lib/api";
 const MTN_MOMO_LOGO_URL = "https://momoapi.mtn.com/content/momo_mtnb.png";
 const AIRTEL_LOGO_URL = "https://upload.wikimedia.org/wikipedia/commons/1/18/Airtel_logo.svg";
 
-export const DEPOSIT_RATE = 0.2;
+/**
+ * Calculates rental days using calendar-day logic.
+ * Both the pickup date and return date count as full occupied days.
+ *
+ * Examples:
+ *   23 May → 23 May = 1 day  (same day rental)
+ *   23 May → 25 May = 3 days (23, 24, 25)
+ */
+function calendarRentalDays(from: Date, to: Date): number {
+  return Math.max(1, differenceInCalendarDays(to, from) + 1);
+}
 
-// ── Polling helper ────────────────────────────────────────────────────────────
+export const DEPOSIT_RATE = 0.2;
 const MAX_POLLS = 24; // 24 × 5s = 2 min max
 const POLL_INTERVAL_MS = 5000;
 
@@ -60,7 +70,7 @@ async function pollPaymentStatus(
   return "timeout";
 }
 
-// ── Component ────────────────────────────────────────────────────────────────
+// ── Polling helper ────────────────────────────────────────────────────────────
 
 export function CheckoutDialog({
   car,
@@ -97,7 +107,7 @@ export function CheckoutDialog({
   if (!car || !from || !to) return null;
 
   const location = getLocation(locationId);
-  const days = Math.max(1, differenceInCalendarDays(to, from));
+  const days = calendarRentalDays(from, to);
   const rentalCost = car.pricePerDay * days;
   const deliveryFee = location?.fee ?? 0;
   const grandTotal = rentalCost + deliveryFee;
@@ -172,9 +182,9 @@ export function CheckoutDialog({
           endDate: safeTo,
           pickupLocation: location?.name ?? "Kigali",
           rentalType: safeCar.rentalType === "with-driver" ? "with_driver" : "self_drive",
-          notes: pickupTime || returnTime
-            ? `Pickup: ${pickupTime ?? "—"} · Return: ${returnTime ?? "—"}`
-            : undefined,
+          pickupTime: pickupTime,
+          returnTime: returnTime,
+          notes: undefined,
         });
         bookingId = booking.id;
         code = booking.bookingCode;

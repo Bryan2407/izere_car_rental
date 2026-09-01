@@ -139,7 +139,7 @@ export function BookingSearch({ onSearch }: Props) {
       setError("location");
       return;
     }
-    if (!from || !to || to <= from) {
+    if (!from || !to || to < from) {
       setError("dates");
       return;
     }
@@ -210,7 +210,7 @@ export function BookingSearch({ onSearch }: Props) {
               value={from}
               onChange={(d) => {
                 setFrom(d);
-                if (d && to && to <= d) setTo(undefined);
+                if (d && to && to < d) setTo(undefined);
               }}
               placeholder={t("search.pick")}
             />

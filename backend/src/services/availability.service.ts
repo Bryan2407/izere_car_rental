@@ -1,6 +1,11 @@
 // ============================================================
 // Availability Service
 // Checks vehicle availability before confirming any booking.
+//
+// Availability is based on CALENDAR DAYS, not hours.
+// A vehicle is occupied for the entire calendar day on both
+// the pickup date and the return date.
+// It only becomes available again at 00:00 the day AFTER return.
 // ============================================================
 
 import { Types } from 'mongoose';
@@ -10,9 +15,33 @@ import Vehicle from '../models/Vehicle.model';
 import { BOOKING_STATUS, VEHICLE_STATUS } from '../constants';
 import { AppError, notFound } from '../utils/appError';
 
+// ---- Calendar-day normalisation helpers ----
+
+/**
+ * Returns 00:00:00.000 on the given date — start of calendar day.
+ */
+function startOfDay(date: Date): Date {
+  const d = new Date(date);
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
+/**
+ * Returns 23:59:59.999 on the given date — end of calendar day.
+ */
+function endOfDay(date: Date): Date {
+  const d = new Date(date);
+  d.setHours(23, 59, 59, 999);
+  return d;
+}
+
 export class AvailabilityService {
   /**
    * Checks if a vehicle is available for the requested date range.
+   *
+   * Uses calendar-day boundaries so that a vehicle reserved on day X
+   * is blocked for the entire day X regardless of pickup/return time.
+   *
    * Throws an AppError if unavailable, returns true if available.
    */
   async checkAvailability(vehicleId: string, startDate: Date, endDate: Date): Promise<boolean> {
@@ -27,17 +56,21 @@ export class AvailabilityService {
       );
     }
 
-    // 2. Check existing active/confirmed bookings that overlap
+    // Normalise to calendar-day boundaries for conflict detection
+    const reqStart = startOfDay(startDate);
+    const reqEnd   = endOfDay(endDate);
+
+    // 2. Check existing active/confirmed/pending bookings that overlap
     const conflictingBooking = await Booking.findOne({
       vehicle: new Types.ObjectId(vehicleId),
       status: { $in: [BOOKING_STATUS.CONFIRMED, BOOKING_STATUS.ACTIVE, BOOKING_STATUS.PENDING] },
       $or: [
-        // New booking starts within an existing booking
-        { startDate: { $lte: startDate }, endDate: { $gte: startDate } },
-        // New booking ends within an existing booking
-        { startDate: { $lte: endDate }, endDate: { $gte: endDate } },
-        // New booking completely wraps an existing booking
-        { startDate: { $gte: startDate }, endDate: { $lte: endDate } },
+        // Existing booking starts within our requested range
+        { startDate: { $gte: reqStart, $lte: reqEnd } },
+        // Existing booking ends within our requested range
+        { endDate:   { $gte: reqStart, $lte: reqEnd } },
+        // Existing booking completely wraps our requested range
+        { startDate: { $lte: reqStart }, endDate: { $gte: reqEnd } },
       ],
     });
 
@@ -52,9 +85,9 @@ export class AvailabilityService {
     const blockedPeriod = await BlockedDate.findOne({
       vehicle: new Types.ObjectId(vehicleId),
       $or: [
-        { startDate: { $lte: startDate }, endDate: { $gte: startDate } },
-        { startDate: { $lte: endDate }, endDate: { $gte: endDate } },
-        { startDate: { $gte: startDate }, endDate: { $lte: endDate } },
+        { startDate: { $gte: reqStart, $lte: reqEnd } },
+        { endDate:   { $gte: reqStart, $lte: reqEnd } },
+        { startDate: { $lte: reqStart }, endDate: { $gte: reqEnd } },
       ],
     });
 
@@ -70,39 +103,39 @@ export class AvailabilityService {
 
   /**
    * Returns all available vehicles for a given date range.
+   * Uses calendar-day boundaries for conflict detection.
    */
   async getAvailableVehicles(
     startDate: Date,
     endDate: Date,
     filters?: { rentalType?: string; transmission?: string; fuelType?: string },
   ): Promise<unknown[]> {
+    const reqStart = startOfDay(startDate);
+    const reqEnd   = endOfDay(endDate);
+
+    const overlapFilter = {
+      $or: [
+        { startDate: { $gte: reqStart, $lte: reqEnd } },
+        { endDate:   { $gte: reqStart, $lte: reqEnd } },
+        { startDate: { $lte: reqStart }, endDate: { $gte: reqEnd } },
+      ],
+    };
+
     // Get IDs of vehicles with conflicting bookings
     const bookedVehicleIds = await Booking.distinct('vehicle', {
       status: { $in: [BOOKING_STATUS.CONFIRMED, BOOKING_STATUS.ACTIVE, BOOKING_STATUS.PENDING] },
-      $or: [
-        { startDate: { $lte: startDate }, endDate: { $gte: startDate } },
-        { startDate: { $lte: endDate }, endDate: { $gte: endDate } },
-        { startDate: { $gte: startDate }, endDate: { $lte: endDate } },
-      ],
+      ...overlapFilter,
     });
 
     // Get IDs of vehicles with overlapping blocked dates
-    const blockedVehicleIds = await BlockedDate.distinct('vehicle', {
-      $or: [
-        { startDate: { $lte: startDate }, endDate: { $gte: startDate } },
-        { startDate: { $lte: endDate }, endDate: { $gte: endDate } },
-        { startDate: { $gte: startDate }, endDate: { $lte: endDate } },
-      ],
-    });
+    const blockedVehicleIds = await BlockedDate.distinct('vehicle', overlapFilter);
 
     const excludedIds = [...bookedVehicleIds, ...blockedVehicleIds];
 
     const query: Record<string, unknown> = {
       _id: { $nin: excludedIds },
       isActive: true,
-      status: {
-        $in: [VEHICLE_STATUS.AVAILABLE],
-      },
+      status: { $in: [VEHICLE_STATUS.AVAILABLE] },
     };
 
     if (filters?.rentalType) query.rentalType = filters.rentalType;
@@ -127,8 +160,8 @@ export class AvailabilityService {
 
     return BlockedDate.create({
       vehicle: vehicleId,
-      startDate,
-      endDate,
+      startDate: startOfDay(startDate),
+      endDate: endOfDay(endDate),
       reason,
       createdBy,
     });

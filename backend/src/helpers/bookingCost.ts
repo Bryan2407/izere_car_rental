@@ -34,6 +34,36 @@ export function getCityDeliveryFee(pickupLocation: string): number {
   return isFree ? 0 : REMOTE_CITY_DELIVERY_FEE;
 }
 
+// ---- Calendar-day helper ----
+
+/**
+ * Calculates rental days based on calendar days, NOT hours.
+ *
+ * Rules:
+ *   - A vehicle occupies the entire calendar day on both pickup and return dates.
+ *   - Pickup 23 May 05:00 → Return 23 May 21:30 = 1 rental day (whole day 23)
+ *   - Pickup 23 May → Return 25 May = 3 rental days (23, 24, 25)
+ *   - Vehicle is only free again from 00:00 on the day AFTER the return date.
+ *   - Minimum 1 day.
+ *
+ * Implementation: strip time component and compare calendar dates.
+ */
+export function calculateRentalDays(startDate: Date, endDate: Date): number {
+  // Zero out the time to compare pure calendar dates
+  const start = new Date(startDate);
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(endDate);
+  end.setHours(0, 0, 0, 0);
+
+  const msPerDay = 1000 * 60 * 60 * 24;
+  const diffDays = Math.round((end.getTime() - start.getTime()) / msPerDay);
+
+  // Same day = 1 day; different days = diffDays + 1 (inclusive of both days)
+  // Pickup 23 May → Return 25 May: diff = 2 days → 2 + 1 = 3 rental days ✓
+  // Pickup 23 May → Return 23 May: diff = 0 days → 0 + 1 = 1 rental day ✓
+  return Math.max(1, diffDays + 1);
+}
+
 // ---- Cost input ----
 
 interface CostInput {
@@ -48,23 +78,18 @@ interface CostInput {
 /**
  * Calculates the full cost breakdown for a booking.
  *
+ * Rental days: calendar-day based (see calculateRentalDays).
+ *
  * Delivery fee logic:
  *   1. If `deliveryFeeOverride` is provided, use that value directly.
  *   2. Otherwise, delivery fee = city-based flat fee (0 or 25,000 RWF).
- *      The city fee applies to BOTH rental types (self-drive and with-driver).
- *      With-driver rentals do NOT add an extra surcharge on top — the city
- *      fee already covers the delivery cost.
  *
  * Deposit is always 20% of the total cost (rentalCost + deliveryFee).
  */
 export const calculateBookingCost = (input: CostInput): IBookingCost => {
-  const { startDate, endDate, dailyPrice, rentalType, pickupLocation, deliveryFeeOverride } = input;
+  const { startDate, endDate, dailyPrice, pickupLocation, deliveryFeeOverride } = input;
 
-  // Rental days — minimum 1 day
-  const msPerDay = 1000 * 60 * 60 * 24;
-  const diffMs = new Date(endDate).getTime() - new Date(startDate).getTime();
-  const rentalDays = Math.max(1, Math.ceil(diffMs / msPerDay));
-
+  const rentalDays = calculateRentalDays(startDate, endDate);
   const rentalCost = parseFloat((rentalDays * dailyPrice).toFixed(2));
 
   // Delivery fee: override > city-based flat fee
