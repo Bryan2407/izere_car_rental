@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { format, differenceInCalendarDays } from "date-fns";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowLeft, CalendarRange, Clock, LayoutGrid, Loader2, MapPin } from "lucide-react";
 
 /** Calendar-day rental days: both pickup and return day count. */
 function calendarRentalDays(from: Date, to: Date): number {
   return Math.max(1, differenceInCalendarDays(to, from) + 1);
 }
-import { ArrowLeft, CalendarRange, Clock, Loader2, MapPin } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -16,7 +16,7 @@ import { CarCard } from "@/components/CarCard";
 import { CarDetailDialog } from "@/components/CarDetailDialog";
 import { CheckoutDialog } from "@/components/CheckoutDialog";
 import { useLanguage } from "@/lib/language-context";
-import { availabilityApi, resolveApiAssetUrl, type ApiVehicle } from "@/lib/api";
+import { availabilityApi, vehicleCategoriesApi, resolveApiAssetUrl, type ApiVehicle } from "@/lib/api";
 import { getLocation } from "@/data/locations";
 import type { Car } from "@/data/cars";
 import type { Lang } from "@/lib/i18n";
@@ -116,10 +116,18 @@ function CarsPage() {
   const [selectedCar, setSelectedCar] = useState<Car | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null); // null = all
 
   const from = search.from ? new Date(`${search.from}T00:00:00`) : null;
   const to = search.to ? new Date(`${search.to}T00:00:00`) : null;
   const location = getLocation(search.location);
+
+  // ── Categories (for filter bar) ──
+  const { data: categories = [] } = useQuery({
+    queryKey: ["vehicle-categories"],
+    queryFn: vehicleCategoriesApi.list,
+    staleTime: 5 * 60 * 1000,
+  });
 
   // ── Real availability API call ──
   const { data: apiVehicles, isLoading, isError } = useQuery({
@@ -129,11 +137,17 @@ function CarsPage() {
     staleTime: 60 * 1000,
   });
 
-  const available = (apiVehicles ?? []).map((v) =>
-    apiVehicleToCar(v, lang ?? "en"),
-  );
+  const allAvailable = (apiVehicles ?? []).map((v) => apiVehicleToCar(v, lang ?? "en"));
+
+  // Filter by selected category (matches vehicle.category field, case-insensitive)
+  const available = selectedCategory
+    ? allAvailable.filter((car) =>
+        car.category[lang ?? "en"]?.toLowerCase() === selectedCategory.toLowerCase()
+      )
+    : allAvailable;
 
   const days = from && to ? calendarRentalDays(from, to) : 0;
+  const isRw = lang === "rw";
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -153,7 +167,51 @@ function CarsPage() {
           </p>
         ) : (
           <>
-            <h1 className="text-2xl font-extrabold sm:text-3xl">{t("cars.heading")}</h1>
+            {/* Title row + category filter */}
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <h1 className="text-2xl font-extrabold sm:text-3xl">{t("cars.heading")}</h1>
+
+              {/* Category filter — only shown when categories exist */}
+              {categories.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    <LayoutGrid className="size-3.5" />
+                    {isRw ? "Ubwoko" : "Category"}
+                  </span>
+                  {/* "All" pill */}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCategory(null)}
+                    className={`rounded-full border px-3 py-1 text-xs font-semibold transition-all ${
+                      selectedCategory === null
+                        ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                        : "border-border bg-surface text-foreground hover:border-primary/60 hover:bg-secondary"
+                    }`}
+                  >
+                    {isRw ? "Yose" : "All"}
+                  </button>
+                  {categories.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() =>
+                        setSelectedCategory(
+                          selectedCategory === cat.name ? null : cat.name,
+                        )
+                      }
+                      className={`rounded-full border px-3 py-1 text-xs font-semibold transition-all ${
+                        selectedCategory === cat.name
+                          ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                          : "border-border bg-surface text-foreground hover:border-primary/60 hover:bg-secondary"
+                      }`}
+                    >
+                      {cat.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
             <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
               <span className="flex min-w-0 items-center gap-2">
                 <MapPin className="size-4 shrink-0" />
@@ -187,9 +245,18 @@ function CarsPage() {
 
             {/* Empty state */}
             {!isLoading && !isError && available.length === 0 && (
-              <p className="mt-10 rounded-3xl border border-dashed border-border bg-surface p-10 text-center text-muted-foreground">
-                {t("catalog.empty")}
-              </p>
+              <div className="mt-10 rounded-3xl border border-dashed border-border bg-surface p-10 text-center text-muted-foreground">
+                <p>{selectedCategory ? (isRw ? `Nta modoka yo ubwoko "${selectedCategory}" ihari muri ayo matariki.` : `No "${selectedCategory}" vehicles available for these dates.`) : t("catalog.empty")}</p>
+                {selectedCategory && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCategory(null)}
+                    className="mt-3 text-sm font-semibold text-primary underline-offset-2 hover:underline"
+                  >
+                    {isRw ? "Erekana imodoka zose" : "Show all vehicles"}
+                  </button>
+                )}
+              </div>
             )}
 
             {/* Results */}
@@ -197,6 +264,11 @@ function CarsPage() {
               <>
                 <p className="pb-6 pt-6 text-sm font-semibold text-primary">
                   {available.length} {t("catalog.count")}
+                  {selectedCategory && (
+                    <span className="ml-2 font-normal text-muted-foreground">
+                      · {selectedCategory}
+                    </span>
+                  )}
                 </p>
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                   {available.map((car, i) => (
