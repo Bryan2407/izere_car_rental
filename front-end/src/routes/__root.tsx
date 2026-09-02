@@ -128,14 +128,14 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function LanguageGate() {
   const { lang, setLang } = useLanguage();
-  // Step 1: language not yet chosen
   const [categoryOpen, setCategoryOpen] = useState(false);
-  // Store selected category in sessionStorage so it survives navigation
+
+  // sessionStorage key — stores the category NAME (used directly as filter in /cars)
   const CATEGORY_KEY = "izere.category";
 
   function handleLanguageSelect(l: Parameters<typeof setLang>[0]) {
     setLang(l);
-    // After language chosen, open category modal (only on first visit)
+    // Open category modal only on first visit of this session
     const stored = typeof sessionStorage !== "undefined"
       ? sessionStorage.getItem(CATEGORY_KEY)
       : null;
@@ -146,7 +146,8 @@ function LanguageGate() {
 
   function handleCategorySelect(cat: ApiVehicleCategory | null) {
     if (typeof sessionStorage !== "undefined") {
-      sessionStorage.setItem(CATEGORY_KEY, cat ? cat.id : "all");
+      // Store the category NAME so /cars can read and apply it directly
+      sessionStorage.setItem(CATEGORY_KEY, cat ? cat.name : "all");
     }
     setCategoryOpen(false);
   }

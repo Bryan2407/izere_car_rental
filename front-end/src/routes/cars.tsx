@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { format, differenceInCalendarDays } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
@@ -118,6 +118,17 @@ function CarsPage() {
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null); // null = all
 
+  // On mount: read the category the customer chose in the welcome modal
+  // and pre-select it. If they chose "all" or nothing, show everything.
+  useEffect(() => {
+    const stored = typeof sessionStorage !== "undefined"
+      ? sessionStorage.getItem("izere.category")
+      : null;
+    if (stored && stored !== "all") {
+      setSelectedCategory(stored);
+    }
+  }, []);
+
   const from = search.from ? new Date(`${search.from}T00:00:00`) : null;
   const to = search.to ? new Date(`${search.to}T00:00:00`) : null;
   const location = getLocation(search.location);
@@ -181,7 +192,12 @@ function CarsPage() {
                   {/* "All" pill */}
                   <button
                     type="button"
-                    onClick={() => setSelectedCategory(null)}
+                    onClick={() => {
+                      setSelectedCategory(null);
+                      if (typeof sessionStorage !== "undefined") {
+                        sessionStorage.setItem("izere.category", "all");
+                      }
+                    }}
                     className={`rounded-full border px-3 py-1 text-xs font-semibold transition-all ${
                       selectedCategory === null
                         ? "border-primary bg-primary text-primary-foreground shadow-sm"
@@ -194,11 +210,13 @@ function CarsPage() {
                     <button
                       key={cat.id}
                       type="button"
-                      onClick={() =>
-                        setSelectedCategory(
-                          selectedCategory === cat.name ? null : cat.name,
-                        )
-                      }
+                      onClick={() => {
+                        const next = selectedCategory === cat.name ? null : cat.name;
+                        setSelectedCategory(next);
+                        if (typeof sessionStorage !== "undefined") {
+                          sessionStorage.setItem("izere.category", next ?? "all");
+                        }
+                      }}
                       className={`rounded-full border px-3 py-1 text-xs font-semibold transition-all ${
                         selectedCategory === cat.name
                           ? "border-primary bg-primary text-primary-foreground shadow-sm"
@@ -250,7 +268,12 @@ function CarsPage() {
                 {selectedCategory && (
                   <button
                     type="button"
-                    onClick={() => setSelectedCategory(null)}
+                    onClick={() => {
+                      setSelectedCategory(null);
+                      if (typeof sessionStorage !== "undefined") {
+                        sessionStorage.setItem("izere.category", "all");
+                      }
+                    }}
                     className="mt-3 text-sm font-semibold text-primary underline-offset-2 hover:underline"
                   >
                     {isRw ? "Erekana imodoka zose" : "Show all vehicles"}
