@@ -182,12 +182,32 @@ export class AuthService {
   }
 
   /**
-   * Changes the authenticated user's password after verifying the current one.
+   * Changes the authenticated user's own password after verifying the current one.
+   *
+   * Rules:
+   *   - Only the authenticated user can change their own password (enforced by route).
+   *   - Nobody (not even super_admin) can change another user's password via this endpoint.
+   *   - A password can only be changed once every 7 days.
+   *     The 7-day window starts from account creation OR the last password change.
    */
   async changePassword(userId: string, input: ChangePasswordInput): Promise<void> {
-    const user = await User.findById(userId).select('+password +refreshTokens');
+    const user = await User.findById(userId).select('+password +refreshTokens +passwordLastChangedAt');
     if (!user) throw notFound('User');
 
+    // ---- 7-day cooldown check ----
+    const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+    const lastChanged = (user as IUserDocument & { passwordLastChangedAt?: Date }).passwordLastChangedAt
+      ?? user.createdAt;  // first change window starts from account creation
+
+    const msSinceLastChange = Date.now() - new Date(lastChanged).getTime();
+    if (msSinceLastChange < SEVEN_DAYS_MS) {
+      const daysLeft = Math.ceil((SEVEN_DAYS_MS - msSinceLastChange) / (1000 * 60 * 60 * 24));
+      throw badRequest(
+        `You can only change your password once every 7 days. Please wait ${daysLeft} more day${daysLeft === 1 ? '' : 's'}.`,
+      );
+    }
+
+    // ---- Verify current password ----
     const isValid = await user.comparePassword(input.currentPassword);
     if (!isValid) throw badRequest('Current password is incorrect');
 
@@ -195,7 +215,9 @@ export class AuthService {
       throw badRequest('New password must be different from the current password');
     }
 
+    // ---- Save new password + update cooldown timestamp ----
     user.password = input.newPassword;
+    (user as IUserDocument & { passwordLastChangedAt: Date }).passwordLastChangedAt = new Date();
     // Revoke all other sessions for security
     (user as IUserDocument & { refreshTokens: string[] }).refreshTokens = [];
     await user.save();

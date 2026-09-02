@@ -160,4 +160,20 @@ router.patch(
   authController.updateProfile.bind(authController),
 );
 
+/**
+ * @swagger
+ * /auth/password-change-status:
+ *   get:
+ *     summary: Get the current user's password change eligibility
+ *     tags: [Auth]
+ *     responses:
+ *       200:
+ *         description: Returns canChange (bool) and daysUntilEligible (number)
+ */
+router.get(
+  '/password-change-status',
+  authenticate,
+  authController.passwordChangeStatus.bind(authController),
+);
+
 export default router;

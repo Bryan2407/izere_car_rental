@@ -34,6 +34,7 @@ const userSchema = new Schema<IUserDocument>(
     loginAttempts: { type: Number, default: 0 },
     lockUntil: { type: Date },
     passwordChangedAt: { type: Date },
+    passwordLastChangedAt: { type: Date },  // tracks 7-day cooldown for self-service changes
     passwordResetToken: { type: String, select: false },
     passwordResetExpires: { type: Date, select: false },
     refreshTokens: { type: [String], default: [], select: false },

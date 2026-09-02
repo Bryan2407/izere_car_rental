@@ -175,6 +175,31 @@ export class AuthController {
   }
 
   /**
+   * GET /auth/password-change-status
+   * Returns whether the current user can change their password and how many days remain.
+   */
+  async passwordChangeStatus(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      const { default: User } = await import('../models/User.model');
+      const user = await User.findById(req.user!.userId).select('+passwordLastChangedAt');
+      if (!user) { res.status(404).json({ success: false, message: 'User not found' }); return; }
+
+      const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+      const lastChanged = (user as typeof user & { passwordLastChangedAt?: Date }).passwordLastChangedAt
+        ?? user.createdAt;
+      const msSince = Date.now() - new Date(lastChanged).getTime();
+      const canChange = msSince >= SEVEN_DAYS_MS;
+      const daysUntilEligible = canChange
+        ? 0
+        : Math.ceil((SEVEN_DAYS_MS - msSince) / (1000 * 60 * 60 * 24));
+
+      sendSuccess(res, 200, 'Password change status', { canChange, daysUntilEligible });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  /**
    * GET /auth/me
    */
   async getProfile(req: Request, res: Response, next: NextFunction): Promise<void> {

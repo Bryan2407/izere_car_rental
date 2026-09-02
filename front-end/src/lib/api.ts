@@ -187,6 +187,21 @@ export const authApi = {
     const res = await api.get<{ data: { user: unknown } }>("/auth/me");
     return res.data.data?.user;
   },
+
+  changePassword: async (data: {
+    currentPassword: string;
+    newPassword: string;
+    confirmPassword: string;
+  }): Promise<void> => {
+    await api.patch("/auth/change-password", data);
+  },
+
+  passwordChangeStatus: async (): Promise<{ canChange: boolean; daysUntilEligible: number }> => {
+    const res = await api.get<{ data: { canChange: boolean; daysUntilEligible: number } }>(
+      "/auth/password-change-status",
+    );
+    return res.data.data;
+  },
 };
 
 // ── Vehicles (public) ─────────────────────────────────────────────────────────
