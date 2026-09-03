@@ -37,7 +37,7 @@ export function SiteHeader({
         {/* Public nav */}
         <nav className="hidden items-center gap-1 sm:flex">
           <Link
-            to={"/cars-for-sale" as "/"}
+            to="/cars-for-sale"
             className={cn(
               "rounded-full px-3 py-1.5 text-xs font-semibold transition-colors",
               overlay

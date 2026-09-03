@@ -13,6 +13,8 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/_admin'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as CarsRouteImport } from './routes/cars'
+import { Route as CarsForSaleRouteImport } from './routes/cars-for-sale'
+import { Route as CarsForSaleIdRouteImport } from './routes/cars-for-sale.$id'
 import { Route as NewsRouteImport } from './routes/news'
 import { Route as PoliciesRouteImport } from './routes/policies'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
@@ -24,6 +26,7 @@ import { Route as AdminAdminPaymentsRouteImport } from './routes/_admin.admin.pa
 import { Route as AdminAdminReportsRouteImport } from './routes/_admin.admin.reports'
 import { Route as AdminAdminSettingsRouteImport } from './routes/_admin.admin.settings'
 import { Route as AdminAdminUsersRouteImport } from './routes/_admin.admin.users'
+import { Route as AdminAdminSalesIndexRouteImport } from './routes/_admin.admin.sales.index'
 import { Route as AdminAdminBookingsIndexRouteImport } from './routes/_admin.admin.bookings.index'
 import { Route as AdminAdminBookingsCodeRouteImport } from './routes/_admin.admin.bookings.$code'
 import { Route as AdminAdminCustomersIndexRouteImport } from './routes/_admin.admin.customers.index'
@@ -47,6 +50,16 @@ const AboutRoute = AboutRouteImport.update({
 const CarsRoute = CarsRouteImport.update({
   id: '/cars',
   path: '/cars',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CarsForSaleRoute = CarsForSaleRouteImport.update({
+  id: '/cars-for-sale',
+  path: '/cars-for-sale',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CarsForSaleIdRoute = CarsForSaleIdRouteImport.update({
+  id: '/cars-for-sale/$id',
+  path: '/cars-for-sale/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NewsRoute = NewsRouteImport.update({
@@ -104,6 +117,11 @@ const AdminAdminUsersRoute = AdminAdminUsersRouteImport.update({
   path: '/admin/users',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminAdminSalesIndexRoute = AdminAdminSalesIndexRouteImport.update({
+  id: '/admin/sales/',
+  path: '/admin/sales',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminAdminBookingsIndexRoute = AdminAdminBookingsIndexRouteImport.update({
   id: '/admin/bookings/',
   path: '/admin/bookings/',
@@ -135,6 +153,8 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/cars': typeof CarsRoute
+  '/cars-for-sale': typeof CarsForSaleRoute
+  '/cars-for-sale/$id': typeof CarsForSaleIdRoute
   '/news': typeof NewsRoute
   '/policies': typeof PoliciesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -145,6 +165,7 @@ export interface FileRoutesByFullPath {
   '/admin/reports': typeof AdminAdminReportsRoute
   '/admin/settings': typeof AdminAdminSettingsRoute
   '/admin/users': typeof AdminAdminUsersRoute
+  '/admin/sales/': typeof AdminAdminSalesIndexRoute
   '/admin/': typeof AdminAdminIndexRoute
   '/admin/bookings/$code': typeof AdminAdminBookingsCodeRoute
   '/admin/vehicles/$id': typeof AdminAdminVehiclesIdRoute
@@ -156,6 +177,8 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/cars': typeof CarsRoute
+  '/cars-for-sale': typeof CarsForSaleRoute
+  '/cars-for-sale/$id': typeof CarsForSaleIdRoute
   '/news': typeof NewsRoute
   '/policies': typeof PoliciesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -166,6 +189,7 @@ export interface FileRoutesByTo {
   '/admin/reports': typeof AdminAdminReportsRoute
   '/admin/settings': typeof AdminAdminSettingsRoute
   '/admin/users': typeof AdminAdminUsersRoute
+  '/admin/sales': typeof AdminAdminSalesIndexRoute
   '/admin': typeof AdminAdminIndexRoute
   '/admin/bookings/$code': typeof AdminAdminBookingsCodeRoute
   '/admin/vehicles/$id': typeof AdminAdminVehiclesIdRoute
@@ -179,6 +203,8 @@ export interface FileRoutesById {
   '/_admin': typeof AdminRouteWithChildren
   '/about': typeof AboutRoute
   '/cars': typeof CarsRoute
+  '/cars-for-sale': typeof CarsForSaleRoute
+  '/cars-for-sale/$id': typeof CarsForSaleIdRoute
   '/news': typeof NewsRoute
   '/policies': typeof PoliciesRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -189,6 +215,7 @@ export interface FileRoutesById {
   '/_admin/admin/reports': typeof AdminAdminReportsRoute
   '/_admin/admin/settings': typeof AdminAdminSettingsRoute
   '/_admin/admin/users': typeof AdminAdminUsersRoute
+  '/_admin/admin/sales/': typeof AdminAdminSalesIndexRoute
   '/_admin/admin/': typeof AdminAdminIndexRoute
   '/_admin/admin/bookings/$code': typeof AdminAdminBookingsCodeRoute
   '/_admin/admin/vehicles/$id': typeof AdminAdminVehiclesIdRoute
@@ -202,6 +229,8 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/cars'
+    | '/cars-for-sale'
+    | '/cars-for-sale/$id'
     | '/news'
     | '/policies'
     | '/sitemap.xml'
@@ -212,6 +241,7 @@ export interface FileRouteTypes {
     | '/admin/reports'
     | '/admin/settings'
     | '/admin/users'
+    | '/admin/sales/'
     | '/admin/'
     | '/admin/bookings/$code'
     | '/admin/vehicles/$id'
@@ -223,6 +253,8 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/cars'
+    | '/cars-for-sale'
+    | '/cars-for-sale/$id'
     | '/news'
     | '/policies'
     | '/sitemap.xml'
@@ -233,6 +265,7 @@ export interface FileRouteTypes {
     | '/admin/reports'
     | '/admin/settings'
     | '/admin/users'
+    | '/admin/sales'
     | '/admin'
     | '/admin/bookings/$code'
     | '/admin/vehicles/$id'
@@ -245,6 +278,8 @@ export interface FileRouteTypes {
     | '/_admin'
     | '/about'
     | '/cars'
+    | '/cars-for-sale'
+    | '/cars-for-sale/$id'
     | '/news'
     | '/policies'
     | '/sitemap.xml'
@@ -255,6 +290,7 @@ export interface FileRouteTypes {
     | '/_admin/admin/reports'
     | '/_admin/admin/settings'
     | '/_admin/admin/users'
+    | '/_admin/admin/sales/'
     | '/_admin/admin/'
     | '/_admin/admin/bookings/$code'
     | '/_admin/admin/vehicles/$id'
@@ -268,6 +304,8 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   AboutRoute: typeof AboutRoute
   CarsRoute: typeof CarsRoute
+  CarsForSaleRoute: typeof CarsForSaleRoute
+  CarsForSaleIdRoute: typeof CarsForSaleIdRoute
   NewsRoute: typeof NewsRoute
   PoliciesRoute: typeof PoliciesRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
@@ -302,6 +340,20 @@ declare module '@tanstack/react-router' {
       path: '/cars'
       fullPath: '/cars'
       preLoaderRoute: typeof CarsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cars-for-sale': {
+      id: '/cars-for-sale'
+      path: '/cars-for-sale'
+      fullPath: '/cars-for-sale'
+      preLoaderRoute: typeof CarsForSaleRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cars-for-sale/$id': {
+      id: '/cars-for-sale/$id'
+      path: '/cars-for-sale/$id'
+      fullPath: '/cars-for-sale/$id'
+      preLoaderRoute: typeof CarsForSaleIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/news': {
@@ -381,6 +433,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAdminUsersRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/_admin/admin/sales/': {
+      id: '/_admin/admin/sales/'
+      path: '/admin/sales'
+      fullPath: '/admin/sales/'
+      preLoaderRoute: typeof AdminAdminSalesIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/_admin/admin/bookings/': {
       id: '/_admin/admin/bookings/'
       path: '/admin/bookings'
@@ -426,6 +485,7 @@ interface AdminRouteChildren {
   AdminAdminReportsRoute: typeof AdminAdminReportsRoute
   AdminAdminSettingsRoute: typeof AdminAdminSettingsRoute
   AdminAdminUsersRoute: typeof AdminAdminUsersRoute
+  AdminAdminSalesIndexRoute: typeof AdminAdminSalesIndexRoute
   AdminAdminIndexRoute: typeof AdminAdminIndexRoute
   AdminAdminBookingsCodeRoute: typeof AdminAdminBookingsCodeRoute
   AdminAdminVehiclesIdRoute: typeof AdminAdminVehiclesIdRoute
@@ -441,6 +501,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminAdminReportsRoute: AdminAdminReportsRoute,
   AdminAdminSettingsRoute: AdminAdminSettingsRoute,
   AdminAdminUsersRoute: AdminAdminUsersRoute,
+  AdminAdminSalesIndexRoute: AdminAdminSalesIndexRoute,
   AdminAdminIndexRoute: AdminAdminIndexRoute,
   AdminAdminBookingsCodeRoute: AdminAdminBookingsCodeRoute,
   AdminAdminVehiclesIdRoute: AdminAdminVehiclesIdRoute,
@@ -456,6 +517,8 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRouteWithChildren,
   AboutRoute: AboutRoute,
   CarsRoute: CarsRoute,
+  CarsForSaleRoute: CarsForSaleRoute,
+  CarsForSaleIdRoute: CarsForSaleIdRoute,
   NewsRoute: NewsRoute,
   PoliciesRoute: PoliciesRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,

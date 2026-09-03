@@ -58,7 +58,7 @@ export function IntentModal({ open, onClose }: Props) {
   function handleIntentSelect(intent: Intent) {
     if (intent === "buy") {
       saveAndClose("buy", null);
-      void navigate({ to: "/cars-for-sale" as "/" });
+      void navigate({ to: "/cars-for-sale" });
       return;
     }
     // Rent — go to step 2
