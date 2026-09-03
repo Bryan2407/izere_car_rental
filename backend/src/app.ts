@@ -36,12 +36,16 @@ app.use(
 // ---------------------------------------------------------------
 // 2. CORS
 // ---------------------------------------------------------------
+// Normalize allowed origins — strip trailing slashes to avoid
+// mismatches (browsers never send a trailing slash in Origin header).
+const allowedOrigins = env.ALLOWED_ORIGINS.map((o) => o.replace(/\/+$/, ""));
+
 app.use(
   cors({
     origin: (origin, callback) => {
       // Allow requests with no origin (curl, Postman, mobile apps)
       if (!origin) return callback(null, true);
-      if (env.ALLOWED_ORIGINS.includes(origin)) {
+      if (allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
       callback(new Error(`CORS: Origin '${origin}' is not allowed`));
