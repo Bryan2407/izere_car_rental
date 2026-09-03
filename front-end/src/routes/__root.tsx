@@ -13,10 +13,9 @@ import appCss from "../styles.css?url";
 import { LanguageProvider, useLanguage } from "../lib/language-context";
 import { AuthProvider } from "../lib/auth-context";
 import { LanguageModal } from "../components/LanguageModal";
-import { CategoryModal } from "../components/CategoryModal";
+import { IntentModal } from "../components/IntentModal";
 import { Toaster } from "../components/ui/sonner";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import type { ApiVehicleCategory } from "../lib/api";
 
 function NotFoundComponent() {
   return (
@@ -128,34 +127,25 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function LanguageGate() {
   const { lang, setLang } = useLanguage();
-  const [categoryOpen, setCategoryOpen] = useState(false);
+  const [intentOpen, setIntentOpen] = useState(false);
 
-  // sessionStorage key — stores the category NAME (used directly as filter in /cars)
-  const CATEGORY_KEY = "izere.category";
+  const INTENT_KEY = "izere.intent";
 
   function handleLanguageSelect(l: Parameters<typeof setLang>[0]) {
     setLang(l);
-    // Open category modal only on first visit of this session
+    // Show intent modal only on first visit of this session
     const stored = typeof sessionStorage !== "undefined"
-      ? sessionStorage.getItem(CATEGORY_KEY)
+      ? sessionStorage.getItem(INTENT_KEY)
       : null;
     if (stored === null) {
-      setCategoryOpen(true);
+      setIntentOpen(true);
     }
-  }
-
-  function handleCategorySelect(cat: ApiVehicleCategory | null) {
-    if (typeof sessionStorage !== "undefined") {
-      // Store the category NAME so /cars can read and apply it directly
-      sessionStorage.setItem(CATEGORY_KEY, cat ? cat.name : "all");
-    }
-    setCategoryOpen(false);
   }
 
   return (
     <>
       <LanguageModal open={lang === null} onSelect={handleLanguageSelect} />
-      <CategoryModal open={categoryOpen} onSelect={handleCategorySelect} />
+      <IntentModal open={intentOpen} onClose={() => setIntentOpen(false)} />
     </>
   );
 }
