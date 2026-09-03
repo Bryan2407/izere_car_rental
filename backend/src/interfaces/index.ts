@@ -56,6 +56,7 @@ export interface IUser {
   loginAttempts: number;
   lockUntil?: Date;
   passwordChangedAt?: Date;
+  passwordLastChangedAt?: Date;
   passwordResetToken?: string;
   passwordResetExpires?: Date;
   refreshTokens: string[];

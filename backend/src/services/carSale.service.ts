@@ -64,7 +64,7 @@ export class CarSaleService {
    * Creates a new car sale listing.
    */
   async createListing(input: CreateCarSaleInput, createdBy: string): Promise<ICarSaleDocument> {
-    let category: { name: string; _id: unknown } | undefined;
+    let category: { name: string; _id: unknown } | null | undefined;
     if (input.categoryId) {
       category = await SaleCategory.findById(input.categoryId);
       if (!category) throw notFound('Sale category');
@@ -72,7 +72,10 @@ export class CarSaleService {
 
     const listing = await CarSale.create({
       ...input,
-      ...(category && { category: (category as { name: string }).name, categoryId: category._id }),
+      ...(category && {
+        category: (category as { name: string }).name,
+        categoryId: (category as { _id: unknown })._id as string,
+      }),
       createdBy,
     });
 
@@ -152,7 +155,7 @@ export class CarSaleService {
    * Updates a car sale listing.
    */
   async updateListing(id: string, input: UpdateCarSaleInput): Promise<ICarSaleDocument> {
-    let category: { name: string; _id: unknown } | undefined;
+    let category: { name: string; _id: unknown } | null | undefined;
     if (input.categoryId) {
       category = await SaleCategory.findById(input.categoryId);
       if (!category) throw notFound('Sale category');

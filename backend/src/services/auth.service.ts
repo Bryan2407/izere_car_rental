@@ -196,8 +196,7 @@ export class AuthService {
 
     // ---- 7-day cooldown check ----
     const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
-    const lastChanged = (user as IUserDocument & { passwordLastChangedAt?: Date }).passwordLastChangedAt
-      ?? user.createdAt;  // first change window starts from account creation
+    const lastChanged = user.passwordLastChangedAt ?? user.createdAt;
 
     const msSinceLastChange = Date.now() - new Date(lastChanged).getTime();
     if (msSinceLastChange < SEVEN_DAYS_MS) {
@@ -217,7 +216,7 @@ export class AuthService {
 
     // ---- Save new password + update cooldown timestamp ----
     user.password = input.newPassword;
-    (user as IUserDocument & { passwordLastChangedAt: Date }).passwordLastChangedAt = new Date();
+    user.passwordLastChangedAt = new Date();
     // Revoke all other sessions for security
     (user as IUserDocument & { refreshTokens: string[] }).refreshTokens = [];
     await user.save();
