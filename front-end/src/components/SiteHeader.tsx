@@ -21,7 +21,7 @@ export function SiteHeader({
           : "sticky top-0 border-b border-border/70 bg-background/85 backdrop-blur",
       )}
     >
-      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 py-4 sm:px-6 sm:py-5">
+      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-4 px-4 py-4 sm:px-6 sm:py-5">
 
         <Link to="/" className="flex min-w-0 items-center" aria-label={t("brand.name")}>
           <img
@@ -33,6 +33,22 @@ export function SiteHeader({
             )}
           />
         </Link>
+
+        {/* Public nav */}
+        <nav className="hidden items-center gap-1 sm:flex">
+          <Link
+            to={"/cars-for-sale" as "/"}
+            className={cn(
+              "rounded-full px-3 py-1.5 text-xs font-semibold transition-colors",
+              overlay
+                ? "text-ink-foreground/80 hover:text-ink-foreground"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {lang === "rw" ? "Imodoka Zigurishwa" : "Cars for Sale"}
+          </Link>
+        </nav>
+
         <div
           className={cn(
             "flex shrink-0 gap-1 rounded-full p-1",

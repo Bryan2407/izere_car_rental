@@ -15,13 +15,14 @@ import reportRoutes from './report.routes';
 import usersRoutes from './users.routes';
 import settingsRoutes from './settings.routes';
 import webhookRoutes from './webhook.routes';
-import vehicleCategoriesRoutes from './vehicle-categories.routes';
+import carSaleRoutes from './carSale.routes';
+import saleCategoryRoutes from './saleCategory.routes';
 
 const router = Router();
 
 router.use('/auth', authRoutes);
 router.use('/vehicles', vehicleRoutes);
-router.use('/vehicle-categories', vehicleCategoryRoutes);
+router.use('/vehicle-categories', vehicleCategoryRoutes);  // rental categories
 router.use('/bookings', bookingRoutes);
 router.use('/customers', customerRoutes);
 router.use('/payments', paymentRoutes);
@@ -30,6 +31,7 @@ router.use('/reports', reportRoutes);
 router.use('/users', usersRoutes);
 router.use('/settings', settingsRoutes);
 router.use('/webhooks', webhookRoutes);
-router.use('/vehicle-categories', vehicleCategoriesRoutes);
+router.use('/car-sales', carSaleRoutes);                   // cars for sale (public + admin)
+router.use('/sale-categories', saleCategoryRoutes);        // sale categories
 
 export default router;

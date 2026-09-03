@@ -11,7 +11,10 @@
 import axios, { AxiosError, type AxiosRequestConfig } from "axios";
 
 // ── Base URL ─────────────────────────────────────────────────────────────────
+// Supports both VITE_API_BASE_URL (preferred) and VITE_API_URL (legacy).
+// In production, set VITE_API_BASE_URL=https://izere-car-rental.onrender.com/api/v1
 const BASE_URL =
+  (import.meta.env.VITE_API_BASE_URL as string | undefined) ??
   (import.meta.env.VITE_API_URL as string | undefined) ??
   "http://localhost:5000/api/v1";
 
@@ -689,5 +692,118 @@ export const settingsApi = {
   update: async (data: Partial<Omit<ApiSettings, "id">>): Promise<ApiSettings> => {
     const res = await api.patch<{ data: { settings: ApiSettings } }>("/settings", data);
     return res.data.data.settings;
+  },
+};
+
+// ── Car Sales (public) ────────────────────────────────────────────────────────
+
+export type ApiCarSale = {
+  id: string;
+  brand: string;
+  model?: string;
+  vehicleModel?: string;
+  year: number;
+  price: number;
+  mileage?: number;
+  transmission: string;
+  fuelType: string;
+  engine?: string;
+  color?: string;
+  seats?: number;
+  doors?: number;
+  category?: string;
+  categoryId?: string;
+  location: string;
+  description?: string;
+  images: Array<{ url: string; publicId: string; isPrimary: boolean }>;
+  status: string;
+  featured: boolean;
+  listingType: "sale";
+  isActive: boolean;
+  primaryImage: string | null;
+  displayName: string;
+  createdAt: string;
+};
+
+export type ApiSaleCategory = {
+  id: string;
+  name: string;
+  description: string;
+  isActive: boolean;
+  createdAt: string;
+};
+
+export type CarSaleListResponse = {
+  success: boolean;
+  message: string;
+  data: ApiCarSale[];
+  pagination: {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+    hasNextPage: boolean;
+    hasPrevPage: boolean;
+  };
+};
+
+export const carSalesApi = {
+  list: async (params?: Record<string, unknown>): Promise<CarSaleListResponse> => {
+    const res = await api.get<CarSaleListResponse>("/car-sales", { params });
+    return res.data;
+  },
+
+  getById: async (id: string): Promise<ApiCarSale> => {
+    const res = await api.get<{ data: { listing: ApiCarSale } }>(`/car-sales/${id}`);
+    return res.data.data.listing;
+  },
+
+  create: async (data: Record<string, unknown>): Promise<ApiCarSale> => {
+    const res = await api.post<{ data: { listing: ApiCarSale } }>("/car-sales", data);
+    return res.data.data.listing;
+  },
+
+  update: async (id: string, data: Record<string, unknown>): Promise<ApiCarSale> => {
+    const res = await api.patch<{ data: { listing: ApiCarSale } }>(`/car-sales/${id}`, data);
+    return res.data.data.listing;
+  },
+
+  delete: async (id: string): Promise<void> => {
+    await api.delete(`/car-sales/${id}`);
+  },
+
+  uploadImages: async (id: string, files: File[]): Promise<ApiCarSale> => {
+    const form = new FormData();
+    files.forEach((f) => form.append("images", f));
+    const res = await api.post<{ data: { listing: ApiCarSale } }>(`/car-sales/${id}/images`, form);
+    return res.data.data.listing;
+  },
+
+  setPrimaryImage: async (id: string, publicId: string): Promise<ApiCarSale> => {
+    const res = await api.patch<{ data: { listing: ApiCarSale } }>(
+      `/car-sales/${id}/images/${encodeURIComponent(publicId)}/primary`,
+    );
+    return res.data.data.listing;
+  },
+};
+
+export const saleCategoriesApi = {
+  list: async (): Promise<ApiSaleCategory[]> => {
+    const res = await api.get<{ data: { categories: ApiSaleCategory[] } }>("/sale-categories");
+    return res.data.data.categories ?? [];
+  },
+
+  create: async (data: Pick<ApiSaleCategory, "name" | "description">): Promise<ApiSaleCategory> => {
+    const res = await api.post<{ data: { category: ApiSaleCategory } }>("/sale-categories", data);
+    return res.data.data.category;
+  },
+
+  update: async (id: string, data: Partial<Pick<ApiSaleCategory, "name" | "description" | "isActive">>): Promise<ApiSaleCategory> => {
+    const res = await api.patch<{ data: { category: ApiSaleCategory } }>(`/sale-categories/${id}`, data);
+    return res.data.data.category;
+  },
+
+  delete: async (id: string): Promise<void> => {
+    await api.delete(`/sale-categories/${id}`);
   },
 };

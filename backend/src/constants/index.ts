@@ -20,6 +20,22 @@ export const VEHICLE_STATUS = {
 
 export type VehicleStatus = (typeof VEHICLE_STATUS)[keyof typeof VEHICLE_STATUS];
 
+export const LISTING_TYPE = {
+  RENT: 'rent',
+  SALE: 'sale',
+} as const;
+
+export type ListingType = (typeof LISTING_TYPE)[keyof typeof LISTING_TYPE];
+
+export const SALE_STATUS = {
+  AVAILABLE: 'available',
+  SOLD: 'sold',
+  RESERVED: 'reserved',
+  UNAVAILABLE: 'unavailable',
+} as const;
+
+export type SaleStatus = (typeof SALE_STATUS)[keyof typeof SALE_STATUS];
+
 export const RENTAL_TYPE = {
   SELF_DRIVE: 'self_drive',
   WITH_DRIVER: 'with_driver',
@@ -98,6 +114,9 @@ export const AUDIT_ACTIONS = {
   VEHICLE_UPDATED: 'vehicle_updated',
   VEHICLE_DELETED: 'vehicle_deleted',
   VEHICLE_CATEGORY_CREATED: 'vehicle_category_created',
+  SALE_LISTING_CREATED: 'sale_listing_created',
+  SALE_LISTING_UPDATED: 'sale_listing_updated',
+  SALE_LISTING_DELETED: 'sale_listing_deleted',
   BOOKING_CREATED: 'booking_created',
   BOOKING_CONFIRMED: 'booking_confirmed',
   BOOKING_CANCELLED: 'booking_cancelled',

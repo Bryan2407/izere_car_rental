@@ -14,6 +14,7 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  ShoppingBag,
   Users,
   UsersRound,
   X,
@@ -42,7 +43,8 @@ import { toast } from "sonner";
 export const NAV = [
   { to: "/admin", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { to: "/admin/bookings", label: "Reservations", icon: CalendarDays },
-  { to: "/admin/vehicles", label: "Vehicles", icon: Car },
+  { to: "/admin/vehicles", label: "Rental Vehicles", icon: Car },
+  { to: "/admin/sales", label: "Cars for Sale", icon: ShoppingBag },
   { to: "/admin/customers", label: "Customers", icon: UsersRound },
   { to: "/admin/calendar", label: "Calendar", icon: CalendarDays },
   { to: "/admin/payments", label: "Payments", icon: CreditCard },
