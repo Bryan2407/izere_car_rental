@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Car,
   ExternalLink,
+  ImagePlus,
   Loader2,
   MoreHorizontal,
   Pencil,
@@ -16,13 +17,10 @@ import { toast } from "sonner";
 
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
   DialogContent,
@@ -272,6 +270,7 @@ function AddListingDialog({
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [images, setImages] = useState<File[]>([]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -280,7 +279,7 @@ function AddListingDialog({
     const fd = new FormData(e.currentTarget);
 
     try {
-      await carSalesApi.create({
+      const listing = await carSalesApi.create({
         brand: String(fd.get("brand")).trim(),
         vehicleModel: String(fd.get("vehicleModel")).trim(),
         year: parseInt(String(fd.get("year")), 10),
@@ -294,9 +293,18 @@ function AddListingDialog({
         description: String(fd.get("description") || "").trim() || undefined,
         categoryId: String(fd.get("categoryId") || "") || undefined,
       });
+      // Upload images if selected
+      if (images.length > 0) {
+        try {
+          await carSalesApi.uploadImages(listing.id, images);
+        } catch {
+          toast.warning("Listing created but images failed to upload. Add them from the edit menu.");
+        }
+      }
       toast.success("Listing created.");
       onCreated();
       setOpen(false);
+      setImages([]);
     } catch (err) {
       setError(getApiErrorMessage(err, "Failed to create listing."));
     } finally {
@@ -305,14 +313,21 @@ function AddListingDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) setImages([]); }}>
       <DialogTrigger asChild>
         <Button className="rounded-xl"><Plus className="size-4" /> Add car for sale</Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader><DialogTitle>Add car for sale</DialogTitle></DialogHeader>
         {error && <p className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
-        <ListingForm categories={categories} saving={saving} onSubmit={handleSubmit} onCancel={() => setOpen(false)} />
+        <ListingForm
+          categories={categories}
+          saving={saving}
+          onSubmit={handleSubmit}
+          onCancel={() => setOpen(false)}
+          images={images}
+          onImagesChange={setImages}
+        />
       </DialogContent>
     </Dialog>
   );
@@ -334,6 +349,7 @@ function EditListingDialog({
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [images, setImages] = useState<File[]>([]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -356,9 +372,17 @@ function EditListingDialog({
         description: String(fd.get("description") || "").trim() || undefined,
         categoryId: String(fd.get("categoryId") || "") || undefined,
       });
+      if (images.length > 0) {
+        try {
+          await carSalesApi.uploadImages(car.id, images);
+        } catch {
+          toast.warning("Details saved but images failed to upload.");
+        }
+      }
       toast.success("Listing updated.");
       onUpdated();
       setOpen(false);
+      setImages([]);
     } catch (err) {
       setError(getApiErrorMessage(err, "Failed to update listing."));
     } finally {
@@ -367,7 +391,7 @@ function EditListingDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) setImages([]); }}>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader><DialogTitle>Edit listing</DialogTitle></DialogHeader>
@@ -378,6 +402,8 @@ function EditListingDialog({
           onSubmit={handleSubmit}
           onCancel={() => setOpen(false)}
           defaultValues={car}
+          images={images}
+          onImagesChange={setImages}
         />
       </DialogContent>
     </Dialog>
@@ -392,12 +418,16 @@ function ListingForm({
   onSubmit,
   onCancel,
   defaultValues,
+  images,
+  onImagesChange,
 }: {
   categories: ApiSaleCategory[];
   saving: boolean;
   onSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
   onCancel: () => void;
   defaultValues?: Partial<ApiCarSale>;
+  images: File[];
+  onImagesChange: (files: File[]) => void;
 }) {
   const v = defaultValues ?? {};
 
@@ -462,6 +492,30 @@ function ListingForm({
           </select>
         </div>
       )}
+
+      {/* Image upload */}
+      <div className="col-span-full space-y-2 rounded-2xl border border-border/70 bg-surface/60 p-4">
+        <Label className="flex items-center gap-2">
+          <ImagePlus className="size-4" />
+          Images {defaultValues ? "(add more)" : ""}
+        </Label>
+        <Input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          multiple
+          onChange={(e) => onImagesChange(Array.from(e.target.files ?? []))}
+          className="h-11 cursor-pointer rounded-xl py-2 file:mr-3 file:rounded-lg file:border-0 file:bg-surface file:px-3 file:py-1.5 file:text-xs file:font-semibold"
+        />
+        {images.length > 0 && (
+          <p className="text-xs text-muted-foreground">{images.length} file(s) selected</p>
+        )}
+        {defaultValues && (defaultValues.images?.length ?? 0) > 0 && (
+          <p className="text-xs text-muted-foreground">
+            {defaultValues.images?.length} existing image(s). Uploading new ones will be added.
+          </p>
+        )}
+      </div>
+
       <div className="col-span-full space-y-1.5">
         <Label>Description</Label>
         <Textarea name="description" rows={4} defaultValue={v.description} />
