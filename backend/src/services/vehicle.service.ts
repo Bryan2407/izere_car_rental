@@ -41,7 +41,8 @@ export class VehicleService {
   }
 
   /**
-   * Returns a paginated, filtered list of vehicles.
+   * Returns a paginated, filtered list of RENTAL vehicles.
+   * Sale vehicles live in the CarSale collection and are NEVER returned here.
    */
   async listVehicles(query: VehicleQueryInput): Promise<ApiResponse<IVehicleDocument[]>> {
     const page = query.page ?? 1;

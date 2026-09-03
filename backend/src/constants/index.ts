@@ -60,11 +60,13 @@ export const FUEL_TYPE = {
 export type FuelType = (typeof FUEL_TYPE)[keyof typeof FUEL_TYPE];
 
 export const BOOKING_STATUS = {
-  PENDING: 'pending',
+  PENDING_PAYMENT: 'pending_payment', // booking created, awaiting deposit
+  PENDING: 'pending',                 // legacy alias — kept for backward compat
   CONFIRMED: 'confirmed',
   ACTIVE: 'active',
   COMPLETED: 'completed',
   CANCELLED: 'cancelled',
+  EXPIRED: 'expired',                 // payment window elapsed without payment
 } as const;
 
 export type BookingStatus = (typeof BOOKING_STATUS)[keyof typeof BOOKING_STATUS];
