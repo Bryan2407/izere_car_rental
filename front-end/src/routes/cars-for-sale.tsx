@@ -146,9 +146,9 @@ function CarsForSalePage() {
   const { t, lang } = useLanguage();
   const isRw = lang === "rw";
 
-  const [fuelType, setFuelType] = useState("");
-  const [transmission, setTransmission] = useState("");
-  const [category, setCategory] = useState("");
+  const [fuelType, setFuelType] = useState("all");
+  const [transmission, setTransmission] = useState("all");
+  const [category, setCategory] = useState("all");
   const [sortBy, setSortBy] = useState("createdAt-desc");
 
   const { data: categories = [] } = useQuery({
@@ -164,9 +164,9 @@ function CarsForSalePage() {
     queryFn: () =>
       carSalesApi.list({
         status: "available",
-        fuelType: fuelType || undefined,
-        transmission: transmission || undefined,
-        category: category || undefined,
+        fuelType: fuelType !== "all" ? fuelType : undefined,
+        transmission: transmission !== "all" ? transmission : undefined,
+        category: category !== "all" ? category : undefined,
         sort,
         order: sortOrder,
         limit: 24,
@@ -176,7 +176,7 @@ function CarsForSalePage() {
 
   const listings = data?.data ?? [];
   const total = data?.pagination?.total ?? 0;
-  const hasFilters = !!(fuelType || transmission || category);
+  const hasFilters = fuelType !== "all" || transmission !== "all" || category !== "all";
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -211,7 +211,7 @@ function CarsForSalePage() {
                 <SelectValue placeholder={isRw ? "Ubwoko" : "Category"} />
               </SelectTrigger>
               <SelectContent className="rounded-2xl">
-                <SelectItem value="">{isRw ? "Ubwoko bwose" : "All categories"}</SelectItem>
+                <SelectItem value="all">{isRw ? "Ubwoko bwose" : "All categories"}</SelectItem>
                 {categories.map((c) => (
                   <SelectItem key={c.id} value={c.name}>{c.name}</SelectItem>
                 ))}
@@ -224,7 +224,7 @@ function CarsForSalePage() {
               <SelectValue placeholder={isRw ? "Lisansi" : "Fuel"} />
             </SelectTrigger>
             <SelectContent className="rounded-2xl">
-              <SelectItem value="">{isRw ? "Yose" : "All fuels"}</SelectItem>
+              <SelectItem value="all">{isRw ? "Yose" : "All fuels"}</SelectItem>
               <SelectItem value="petrol">Petrol</SelectItem>
               <SelectItem value="diesel">Diesel</SelectItem>
               <SelectItem value="electric">Electric</SelectItem>
@@ -237,7 +237,7 @@ function CarsForSalePage() {
               <SelectValue placeholder={isRw ? "Vitesse" : "Transmission"} />
             </SelectTrigger>
             <SelectContent className="rounded-2xl">
-              <SelectItem value="">{isRw ? "Yose" : "All"}</SelectItem>
+              <SelectItem value="all">{isRw ? "Yose" : "All"}</SelectItem>
               <SelectItem value="automatic">Automatic</SelectItem>
               <SelectItem value="manual">Manual</SelectItem>
             </SelectContent>
@@ -261,7 +261,7 @@ function CarsForSalePage() {
               variant="ghost"
               size="sm"
               className="rounded-2xl text-xs"
-              onClick={() => { setFuelType(""); setTransmission(""); setCategory(""); }}
+              onClick={() => { setFuelType("all"); setTransmission("all"); setCategory("all"); }}
             >
               {isRw ? "Siba filtre" : "Clear filters"}
             </Button>
@@ -305,7 +305,7 @@ function CarsForSalePage() {
             {hasFilters && (
               <button
                 type="button"
-                onClick={() => { setFuelType(""); setTransmission(""); setCategory(""); }}
+                onClick={() => { setFuelType("all"); setTransmission("all"); setCategory("all"); }}
                 className="mt-3 text-sm font-semibold text-primary underline-offset-2 hover:underline"
               >
                 {isRw ? "Erekana imodoka zose" : "Show all vehicles"}
