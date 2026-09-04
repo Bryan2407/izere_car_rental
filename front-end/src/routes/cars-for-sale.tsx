@@ -7,15 +7,24 @@ import {
   Fuel,
   Gauge,
   Loader2,
+  Mail,
   MapPin,
+  Phone,
   Settings2,
   SlidersHorizontal,
+  X,
 } from "lucide-react";
 
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { carSalesApi, saleCategoriesApi, resolveApiAssetUrl, type ApiCarSale } from "@/lib/api";
 import { useLanguage } from "@/lib/language-context";
 
@@ -33,15 +42,330 @@ export const Route = createFileRoute("/cars-for-sale")({
   component: CarsForSalePage,
 });
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+// ── Constants ─────────────────────────────────────────────────────────────────
+const COMPANY_PHONE = "+250783853498";
+const COMPANY_PHONE_DISPLAY = "+250 783 853 498";
+const COMPANY_EMAIL = "izererental@gmail.com";
 
+// ── Helpers ───────────────────────────────────────────────────────────────────
 function formatRWF(n: number) {
   return `${new Intl.NumberFormat("en-RW").format(Math.round(n))} RWF`;
 }
 
-// ── Sale Car Card — matches the style of CarCard on /cars ─────────────────────
+// ── Contact Modal ─────────────────────────────────────────────────────────────
+function ContactModal({
+  open,
+  onClose,
+  carName,
+  isRw,
+}: {
+  open: boolean;
+  onClose: () => void;
+  carName: string;
+  isRw: boolean;
+}) {
+  const subject = encodeURIComponent(
+    isRw ? `Ndashaka kugura: ${carName}` : `Interested in buying: ${carName}`,
+  );
 
-function SaleCarCard({ car, index }: { car: ApiCarSale; index: number }) {
+  return (
+    <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
+      <DialogContent className="max-w-sm rounded-3xl border-border/60 p-0 overflow-hidden">
+        {/* Header */}
+        <div className="bg-ink px-6 py-6 text-center text-ink-foreground">
+          <DialogTitle className="text-xl font-bold">
+            {isRw ? "Twandikire cyangwa Tuhamagare" : "Get in Touch"}
+          </DialogTitle>
+          <DialogDescription className="mt-1 text-sm text-ink-foreground/70">
+            {isRw
+              ? `Twandikire kuri ${carName}`
+              : `Contact us about the ${carName}`}
+          </DialogDescription>
+        </div>
+
+        {/* Cards */}
+        <div className="grid grid-cols-2 gap-4 p-6">
+          {/* Call card */}
+          <a
+            href={`tel:${COMPANY_PHONE}`}
+            className="group flex flex-col items-center gap-3 rounded-2xl border-2 border-border/70 bg-surface p-5 text-center transition-all hover:border-primary hover:bg-primary/5 hover:shadow-soft"
+          >
+            <span className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 transition-colors group-hover:bg-primary/20">
+              <Phone className="size-6 text-primary" />
+            </span>
+            <span>
+              <span className="block text-sm font-bold">
+                {isRw ? "Hamagara" : "Call us"}
+              </span>
+              <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                {COMPANY_PHONE_DISPLAY}
+              </span>
+            </span>
+          </a>
+
+          {/* Email card */}
+          <a
+            href={`mailto:${COMPANY_EMAIL}?subject=${subject}`}
+            className="group flex flex-col items-center gap-3 rounded-2xl border-2 border-border/70 bg-surface p-5 text-center transition-all hover:border-primary hover:bg-primary/5 hover:shadow-soft"
+          >
+            <span className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 transition-colors group-hover:bg-primary/20">
+              <Mail className="size-6 text-primary" />
+            </span>
+            <span>
+              <span className="block text-sm font-bold">
+                {isRw ? "Ohereza Email" : "Send email"}
+              </span>
+              <span className="mt-0.5 block text-[11px] text-muted-foreground break-all">
+                {COMPANY_EMAIL}
+              </span>
+            </span>
+          </a>
+        </div>
+
+        <div className="px-6 pb-6">
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full rounded-2xl border border-border/70 py-2.5 text-sm font-semibold text-muted-foreground transition-colors hover:bg-surface"
+          >
+            {isRw ? "Funga" : "Close"}
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+// ── Car Detail Modal ──────────────────────────────────────────────────────────
+function CarDetailModal({
+  car,
+  onClose,
+  isRw,
+}: {
+  car: ApiCarSale | null;
+  onClose: () => void;
+  isRw: boolean;
+}) {
+  const [activeImg, setActiveImg] = useState(0);
+  const [contactOpen, setContactOpen] = useState(false);
+
+  if (!car) return null;
+
+  const displayName = `${car.year} ${car.brand} ${car.model ?? car.vehicleModel ?? ""}`.trim();
+
+  const orderedImages =
+    car.images.length > 0
+      ? [
+          ...car.images.filter((i) => i.isPrimary),
+          ...car.images.filter((i) => !i.isPrimary),
+        ]
+      : [];
+
+  const currentImg = orderedImages[activeImg];
+
+  const specs = [
+    { label: isRw ? "Umwaka" : "Year", value: String(car.year) },
+    {
+      label: isRw ? "Kilometero" : "Mileage",
+      value:
+        car.mileage !== undefined
+          ? `${car.mileage.toLocaleString("en-RW")} km`
+          : "—",
+    },
+    { label: isRw ? "Lisansi" : "Fuel", value: car.fuelType },
+    { label: isRw ? "Vitesse" : "Transmission", value: car.transmission },
+    ...(car.engine ? [{ label: isRw ? "Injini" : "Engine", value: car.engine }] : []),
+    ...(car.color ? [{ label: isRw ? "Ibara" : "Color", value: car.color }] : []),
+    ...(car.seats ? [{ label: isRw ? "Intebe" : "Seats", value: String(car.seats) }] : []),
+    ...(car.doors ? [{ label: isRw ? "Inzugi" : "Doors", value: String(car.doors) }] : []),
+    { label: isRw ? "Aho iherereye" : "Location", value: car.location },
+  ];
+
+  return (
+    <>
+      <Dialog open={!!car} onOpenChange={(v) => !v && onClose()}>
+        <DialogContent className="max-w-3xl w-full rounded-3xl border-border/60 p-0 overflow-hidden max-h-[92vh] flex flex-col">
+          {/* Close button */}
+          <button
+            type="button"
+            onClick={onClose}
+            className="absolute right-4 top-4 z-10 flex size-8 items-center justify-center rounded-full bg-background/80 backdrop-blur text-muted-foreground hover:text-foreground transition-colors"
+            aria-label="Close"
+          >
+            <X className="size-4" />
+          </button>
+
+          <div className="overflow-y-auto flex-1">
+            {/* Image gallery */}
+            <div className="relative aspect-[16/9] w-full overflow-hidden bg-surface">
+              {currentImg ? (
+                <img
+                  src={resolveApiAssetUrl(currentImg.url)}
+                  alt={displayName}
+                  className="size-full object-cover"
+                />
+              ) : (
+                <div className="flex size-full items-center justify-center">
+                  <Car className="size-20 text-muted-foreground/20" />
+                </div>
+              )}
+
+              {/* Status badges */}
+              {car.category && (
+                <span className="absolute left-3 top-3 rounded-full border border-white/20 bg-ink/70 px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-ink-foreground backdrop-blur">
+                  {car.category}
+                </span>
+              )}
+              {car.featured && (
+                <span className="absolute right-3 top-3 rounded-full bg-gold px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-gold-foreground">
+                  Featured
+                </span>
+              )}
+              {car.status === "sold" && (
+                <div className="absolute inset-0 flex items-center justify-center bg-black/55">
+                  <span className="rounded-full bg-destructive px-5 py-2 text-sm font-extrabold uppercase text-white">
+                    {isRw ? "Agurishijwe" : "Sold"}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Thumbnail strip */}
+            {orderedImages.length > 1 && (
+              <div className="flex gap-2 overflow-x-auto px-4 pt-3 pb-1">
+                {orderedImages.map((img, i) => (
+                  <button
+                    key={img.publicId}
+                    type="button"
+                    onClick={() => setActiveImg(i)}
+                    className={`h-14 w-20 shrink-0 overflow-hidden rounded-xl border-2 transition-all ${
+                      i === activeImg
+                        ? "border-primary"
+                        : "border-transparent opacity-60 hover:opacity-100"
+                    }`}
+                  >
+                    <img
+                      src={resolveApiAssetUrl(img.url)}
+                      alt=""
+                      className="size-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="grid gap-6 p-6 lg:grid-cols-[1fr_280px]">
+              {/* Left — title + specs */}
+              <div className="space-y-4">
+                <div>
+                  {car.category && (
+                    <p className="text-xs font-bold uppercase tracking-widest text-primary">
+                      {car.category}
+                    </p>
+                  )}
+                  <DialogTitle className="mt-1 text-2xl font-extrabold">
+                    {displayName}
+                  </DialogTitle>
+                  <DialogDescription className="mt-2 text-2xl font-extrabold text-primary">
+                    {formatRWF(car.price)}
+                  </DialogDescription>
+                </div>
+
+                {/* Quick spec pills */}
+                <div className="flex flex-wrap gap-2">
+                  {car.mileage !== undefined && (
+                    <span className="flex items-center gap-1.5 rounded-full border border-border/70 bg-surface px-3 py-1.5 text-xs font-semibold">
+                      <Gauge className="size-3.5 text-primary" />
+                      {car.mileage.toLocaleString("en-RW")} km
+                    </span>
+                  )}
+                  <span className="flex items-center gap-1.5 rounded-full border border-border/70 bg-surface px-3 py-1.5 text-xs font-semibold capitalize">
+                    <Fuel className="size-3.5 text-primary" />
+                    {car.fuelType}
+                  </span>
+                  <span className="flex items-center gap-1.5 rounded-full border border-border/70 bg-surface px-3 py-1.5 text-xs font-semibold capitalize">
+                    <Settings2 className="size-3.5 text-primary" />
+                    {car.transmission}
+                  </span>
+                  <span className="flex items-center gap-1.5 rounded-full border border-border/70 bg-surface px-3 py-1.5 text-xs font-semibold">
+                    <MapPin className="size-3.5 text-primary" />
+                    {car.location}
+                  </span>
+                </div>
+
+                {/* Spec table */}
+                <div className="divide-y divide-border/50 overflow-hidden rounded-2xl border border-border/70 bg-surface">
+                  {specs.map((s) => (
+                    <div
+                      key={s.label}
+                      className="flex items-center justify-between px-4 py-2.5 text-sm"
+                    >
+                      <dt className="text-muted-foreground">{s.label}</dt>
+                      <dd className="font-semibold capitalize">{s.value}</dd>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Description */}
+                {car.description && (
+                  <div className="rounded-2xl border border-border/70 bg-card p-4">
+                    <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
+                      {isRw ? "Ibisobanuro" : "Description"}
+                    </p>
+                    <p className="mt-2 text-sm leading-relaxed text-muted-foreground whitespace-pre-wrap">
+                      {car.description}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Right — contact CTA */}
+              <div className="flex flex-col gap-3 lg:pt-2">
+                <div className="rounded-3xl border border-primary/20 bg-primary/5 p-5">
+                  <p className="font-bold">
+                    {isRw ? "Urishaka iyi modoka?" : "Interested in this vehicle?"}
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {isRw
+                      ? "Twandikire cyangwa tuhamagare kugira ngo ubone amakuru menshi."
+                      : "Reach out to us for more information or to arrange a viewing."}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setContactOpen(true)}
+                    className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary font-bold text-sm text-primary-foreground transition-colors hover:bg-primary/90"
+                  >
+                    <Phone className="size-4" />
+                    {isRw ? "Twandikire" : "Contact us"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Contact sub-modal */}
+      <ContactModal
+        open={contactOpen}
+        onClose={() => setContactOpen(false)}
+        carName={displayName}
+        isRw={isRw}
+      />
+    </>
+  );
+}
+
+// ── Sale Car Card ─────────────────────────────────────────────────────────────
+function SaleCarCard({
+  car,
+  index,
+  onViewDetails,
+}: {
+  car: ApiCarSale;
+  index: number;
+  onViewDetails: (car: ApiCarSale) => void;
+}) {
   const primaryImg =
     car.images.find((i) => i.isPrimary)?.url ?? car.images[0]?.url;
   const displayName = `${car.brand} ${car.model ?? car.vehicleModel ?? ""}`.trim();
@@ -65,22 +389,16 @@ function SaleCarCard({ car, index }: { car: ApiCarSale; index: number }) {
             <Car className="size-16 text-muted-foreground/20" />
           </div>
         )}
-
-        {/* Category badge */}
         {car.category && (
           <span className="absolute left-3 top-3 rounded-full border border-white/20 bg-ink/70 px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-ink-foreground backdrop-blur">
             {car.category}
           </span>
         )}
-
-        {/* Featured badge */}
         {car.featured && (
           <span className="absolute right-3 top-3 rounded-full bg-gold px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-gold-foreground">
             Featured
           </span>
         )}
-
-        {/* Sold overlay */}
         {car.status === "sold" && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/55">
             <span className="rounded-full bg-destructive px-5 py-2 text-sm font-extrabold uppercase text-white">
@@ -126,14 +444,14 @@ function SaleCarCard({ car, index }: { car: ApiCarSale; index: number }) {
 
         {/* CTA */}
         <div className="mt-auto">
-          <Link
-            to="/cars-for-sale/$id"
-            params={{ id: car.id }}
+          <button
+            type="button"
+            onClick={() => onViewDetails(car)}
             className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-surface font-semibold text-sm text-foreground transition-colors hover:bg-primary hover:text-primary-foreground border border-border/70 hover:border-primary"
           >
             View details
             <span aria-hidden>→</span>
-          </Link>
+          </button>
         </div>
       </div>
     </div>
@@ -141,15 +459,15 @@ function SaleCarCard({ car, index }: { car: ApiCarSale; index: number }) {
 }
 
 // ── Page ──────────────────────────────────────────────────────────────────────
-
 function CarsForSalePage() {
-  const { t, lang } = useLanguage();
+  const { lang } = useLanguage();
   const isRw = lang === "rw";
 
   const [fuelType, setFuelType] = useState("all");
   const [transmission, setTransmission] = useState("all");
   const [category, setCategory] = useState("all");
   const [sortBy, setSortBy] = useState("createdAt-desc");
+  const [selectedCar, setSelectedCar] = useState<ApiCarSale | null>(null);
 
   const { data: categories = [] } = useQuery({
     queryKey: ["sale-categories"],
@@ -314,17 +632,29 @@ function CarsForSalePage() {
           </div>
         )}
 
-        {/* Grid — same 3-col pattern as /cars */}
+        {/* Grid */}
         {!isLoading && !isError && listings.length > 0 && (
           <div className="mt-5 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {listings.map((car, i) => (
-              <SaleCarCard key={car.id} car={car} index={i} />
+              <SaleCarCard
+                key={car.id}
+                car={car}
+                index={i}
+                onViewDetails={setSelectedCar}
+              />
             ))}
           </div>
         )}
       </main>
 
       <SiteFooter />
+
+      {/* Detail modal */}
+      <CarDetailModal
+        car={selectedCar}
+        onClose={() => setSelectedCar(null)}
+        isRw={isRw}
+      />
     </div>
   );
 }
