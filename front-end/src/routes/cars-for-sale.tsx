@@ -7,8 +7,8 @@ import {
   Fuel,
   Gauge,
   Loader2,
-  Mail,
   MapPin,
+  MessageCircle,
   Phone,
   Settings2,
   SlidersHorizontal,
@@ -43,9 +43,9 @@ export const Route = createFileRoute("/cars-for-sale")({
 });
 
 // ── Constants ─────────────────────────────────────────────────────────────────
-const COMPANY_PHONE = "+250783853498";
-const COMPANY_PHONE_DISPLAY = "+250 783 853 498";
-const COMPANY_EMAIL = "izererental@gmail.com";
+const COMPANY_PHONE = "+250783853493";
+const COMPANY_PHONE_DISPLAY = "+250 783 853 493";
+const COMPANY_WHATSAPP = "250783853493";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function formatRWF(n: number) {
@@ -64,8 +64,10 @@ function ContactModal({
   carName: string;
   isRw: boolean;
 }) {
-  const subject = encodeURIComponent(
-    isRw ? `Ndashaka kugura: ${carName}` : `Interested in buying: ${carName}`,
+  const waText = encodeURIComponent(
+    isRw
+      ? `Muraho! Ndashaka kugura iyi modoka: ${carName}. Mwambwire amakuru menshi.`
+      : `Hello! I'm interested in buying: ${carName}. Please send me more details.`,
   );
 
   return (
@@ -103,20 +105,20 @@ function ContactModal({
             </span>
           </a>
 
-          {/* Email card */}
+          {/* WhatsApp card */}
           <a
-            href={`mailto:${COMPANY_EMAIL}?subject=${subject}`}
-            className="group flex flex-col items-center gap-3 rounded-2xl border-2 border-border/70 bg-surface p-5 text-center transition-all hover:border-primary hover:bg-primary/5 hover:shadow-soft"
+            href={`https://wa.me/${COMPANY_WHATSAPP}?text=${waText}`}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="group flex flex-col items-center gap-3 rounded-2xl border-2 border-border/70 bg-surface p-5 text-center transition-all hover:border-[#25D366] hover:bg-[#25D366]/5 hover:shadow-soft"
           >
-            <span className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 transition-colors group-hover:bg-primary/20">
-              <Mail className="size-6 text-primary" />
+            <span className="flex size-12 items-center justify-center rounded-2xl bg-[#25D366]/10 transition-colors group-hover:bg-[#25D366]/20">
+              <MessageCircle className="size-6 text-[#25D366]" />
             </span>
             <span>
-              <span className="block text-sm font-bold">
-                {isRw ? "Ohereza Email" : "Send email"}
-              </span>
-              <span className="mt-0.5 block text-[11px] text-muted-foreground break-all">
-                {COMPANY_EMAIL}
+              <span className="block text-sm font-bold">WhatsApp</span>
+              <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                {isRw ? "Ohereza ubutumwa" : "Send message"}
               </span>
             </span>
           </a>

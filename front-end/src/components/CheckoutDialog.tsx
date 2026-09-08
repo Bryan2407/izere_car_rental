@@ -1,18 +1,17 @@
 /**
- * CheckoutDialog — agora ligado ao backend real.
+ * CheckoutDialog
  *
  * Fluxo:
  * 1. Cliente preenche nome + telefone
- * 2. Escolhe método de pagamento (MTN MoMo / Airtel)
- * 3. Backend cria/encontra o customer, cria o booking e inicia o pedido MoMo
- * 4. Cliente confirma o pagamento no telemóvel
- * 5. Frontend verifica o status do pagamento com o backend (polling)
- * 6. Sucesso → mostra código de reserva
+ * 2. Clica em "Confirm & contact us"
+ * 3. Abre modal de contacto com botão Call e botão WhatsApp
+ *    – WhatsApp abre com mensagem pré-preenchida com todos os detalhes
+ *    – Call abre o discador com o número da empresa
  */
 
-import { useState, useRef } from "react";
+import { useState } from "react";
 import { format, differenceInCalendarDays } from "date-fns";
-import { CheckCircle2, Loader2, ShieldAlert, AlertCircle } from "lucide-react";
+import { MessageCircle, Phone, ShieldAlert } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -28,10 +27,10 @@ import { Separator } from "@/components/ui/separator";
 import { formatRWF, type Car } from "@/data/cars";
 import { getLocation } from "@/data/locations";
 import { useLanguage } from "@/lib/language-context";
-import { customersApi, bookingsApi, paymentsApi } from "@/lib/api";
 
-const MTN_MOMO_LOGO_URL = "https://momoapi.mtn.com/content/momo_mtnb.png";
-const AIRTEL_LOGO_URL = "https://upload.wikimedia.org/wikipedia/commons/1/18/Airtel_logo.svg";
+const COMPANY_PHONE = "+250783853493";
+const COMPANY_PHONE_DISPLAY = "+250 783 853 493";
+const COMPANY_WHATSAPP = "250783853493"; // WhatsApp needs no + prefix
 
 /**
  * Calculates rental days using calendar-day logic.
@@ -46,31 +45,66 @@ function calendarRentalDays(from: Date, to: Date): number {
 }
 
 export const DEPOSIT_RATE = 0.2;
-const MAX_POLLS = 24; // 24 × 5s = 2 min max
-const POLL_INTERVAL_MS = 5000;
 
-async function pollPaymentStatus(
-  transactionReference: string,
-  signal: AbortSignal,
-): Promise<"completed" | "failed" | "timeout"> {
-  for (let i = 0; i < MAX_POLLS; i++) {
-    if (signal.aborted) return "failed";
-    await new Promise((r) => setTimeout(r, POLL_INTERVAL_MS));
-    if (signal.aborted) return "failed";
-
-    try {
-      const payment = await paymentsApi.verify(transactionReference);
-      if (payment.status === "completed") return "completed";
-      if (payment.status === "failed") return "failed";
-      // "processing" → keep polling
-    } catch {
-      // Network hiccup — keep trying
-    }
-  }
-  return "timeout";
+// Builds the WhatsApp pre-filled message with all booking details
+function buildWhatsAppMessage({
+  firstName,
+  lastName,
+  phone,
+  car,
+  from,
+  to,
+  days,
+  location,
+  pickupTime,
+  returnTime,
+  rentalCost,
+  deliveryFee,
+  grandTotal,
+  deposit,
+  balance,
+}: {
+  firstName: string;
+  lastName: string;
+  phone: string;
+  car: Car;
+  from: Date;
+  to: Date;
+  days: number;
+  location: ReturnType<typeof getLocation>;
+  pickupTime?: string;
+  returnTime?: string;
+  rentalCost: number;
+  deliveryFee: number;
+  grandTotal: number;
+  deposit: number;
+  balance: number;
+}): string {
+  const lines = [
+    `Hello Izere Car Rental 👋`,
+    ``,
+    `I'd like to book a vehicle. Here are my details:`,
+    ``,
+    `👤 *Name:* ${firstName} ${lastName}`,
+    `📞 *Phone:* ${phone}`,
+    ``,
+    `🚗 *Vehicle:* ${car.name}`,
+    `📍 *Pickup location:* ${location?.name ?? "—"}`,
+    `📅 *Rental date:* ${format(from, "dd MMM yyyy")}${pickupTime ? ` at ${pickupTime}` : ""}`,
+    `📅 *Return date:* ${format(to, "dd MMM yyyy")}${returnTime ? ` at ${returnTime}` : ""}`,
+    `⏱ *Duration:* ${days} day${days > 1 ? "s" : ""}`,
+    ``,
+    `💰 *Cost breakdown:*`,
+    `  • Rental (${days}d × ${formatRWF(car.pricePerDay)}): ${formatRWF(rentalCost)}`,
+    ...(deliveryFee > 0 ? [`  • Delivery fee: ${formatRWF(deliveryFee)}`] : []),
+    `  • *Grand total: ${formatRWF(grandTotal)}*`,
+    `  • Deposit due (20%): ${formatRWF(deposit)}`,
+    `  • Balance on pick-up: ${formatRWF(balance)}`,
+    ``,
+    `Please confirm availability. Thank you! 🙏`,
+  ];
+  return encodeURIComponent(lines.join("\n"));
 }
-
-// ── Polling helper ────────────────────────────────────────────────────────────
 
 export function CheckoutDialog({
   car,
@@ -97,12 +131,7 @@ export function CheckoutDialog({
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
   const [errors, setErrors] = useState<{ name?: string; phone?: string }>({});
-  const [status, setStatus] = useState<"idle" | "paying" | "done" | "error">("idle");
-  const [apiError, setApiError] = useState<string | null>(null);
-  const [bookingCode, setBookingCode] = useState("");
-  const [methodOpen, setMethodOpen] = useState(false);
-
-  const abortRef = useRef<AbortController | null>(null);
+  const [contactOpen, setContactOpen] = useState(false);
 
   if (!car || !from || !to) return null;
 
@@ -119,10 +148,7 @@ export function CheckoutDialog({
     setLastName("");
     setPhone("");
     setErrors({});
-    setStatus("idle");
-    setApiError(null);
-    setMethodOpen(false);
-    abortRef.current?.abort();
+    setContactOpen(false);
   }
 
   function submit(e: React.FormEvent) {
@@ -132,155 +158,43 @@ export function CheckoutDialog({
     if (!/^[+0-9\s-]{9,15}$/.test(phone.trim())) next.phone = t("checkout.errPhone");
     setErrors(next);
     if (Object.keys(next).length) return;
-    setMethodOpen(true);
+    setContactOpen(true);
   }
 
-  async function payWith(method: "mtn" | "airtel") {
-    setMethodOpen(false);
-    setStatus("paying");
-    setApiError(null);
-
-    // These are guaranteed non-null by the early return guard above
-    const safeCar = car!;
-    const safeFrom = from!;
-    const safeTo = to!;
-
-    const ctrl = new AbortController();
-    abortRef.current = ctrl;
-
-    try {
-      // 1. Find or create customer
-      let customerId: string;
-      try {
-        const customerList = await customersApi.list({ search: phone.trim() });
-        const existing = (customerList.data ?? []).find(
-          (c) => c.phone.replace(/\s/g, "") === phone.replace(/\s/g, ""),
-        );
-        if (existing) {
-          customerId = existing.id;
-        } else {
-          const newCustomer = await customersApi.create({
-            firstName: firstName.trim(),
-            lastName: lastName.trim(),
-            email: `${phone.replace(/[\s+]/g, "")}@izere.customer`,
-            phone: phone.trim(),
-          });
-          customerId = newCustomer.id;
-        }
-      } catch {
-        throw new Error("Could not register customer. Please try again.");
-      }
-
-      // 2. Create booking
-      let bookingId: string;
-      let code: string;
-      try {
-        const booking = await bookingsApi.create({
-          customerId,
-          vehicleId: safeCar.id,
-          startDate: safeFrom,
-          endDate: safeTo,
-          pickupLocation: location?.name ?? "Kigali",
-          rentalType: safeCar.rentalType === "with-driver" ? "with_driver" : "self_drive",
-          pickupTime: pickupTime,
-          returnTime: returnTime,
-          notes: undefined,
-        });
-        bookingId = booking.id;
-        code = booking.bookingCode;
-      } catch (err: unknown) {
-        const msg =
-          (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
-          "Could not create booking. The vehicle may no longer be available.";
-        throw new Error(msg);
-      }
-
-      // 3. Initiate Mobile Money payment
-      let transactionReference: string;
-      try {
-        const payment = await paymentsApi.initiate({
-          bookingId,
-          amount: deposit,
-          method: method === "mtn" ? "mtn_momo" : "airtel_money",
-          phoneNumber: phone.trim(),
-        });
-        transactionReference = payment.transactionReference;
-      } catch {
-        throw new Error(
-          "Mobile money payment could not be initiated. Please check your number and try again.",
-        );
-      }
-
-      // 4. Poll for payment confirmation (customer confirms on their phone)
-      const result = await pollPaymentStatus(transactionReference, ctrl.signal);
-
-      if (result === "completed") {
-        setBookingCode(code);
-        setStatus("done");
-      } else if (result === "timeout") {
-        throw new Error(
-          "Payment confirmation timed out. Your booking is saved — please verify the payment with our team.",
-        );
-      } else {
-        throw new Error("Payment was not completed. Please try again.");
-      }
-    } catch (err: unknown) {
-      if ((err as { name?: string })?.name === "AbortError") return;
-      setApiError(
-        err instanceof Error ? err.message : "An unexpected error occurred. Please try again.",
-      );
-      setStatus("error");
-    }
-  }
+  const waMessage = buildWhatsAppMessage({
+    firstName,
+    lastName,
+    phone,
+    car,
+    from,
+    to,
+    days,
+    location,
+    pickupTime,
+    returnTime,
+    rentalCost,
+    deliveryFee,
+    grandTotal,
+    deposit,
+    balance,
+  });
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(o) => {
-        if (!o) reset();
-        onOpenChange(o);
-      }}
-    >
-      <DialogContent className="max-h-[92vh] max-w-lg overflow-hidden rounded-3xl p-0">
-        <ScrollArea className="max-h-[92vh]">
-          {/* ── Success ── */}
-          {status === "done" ? (
-            <div className="p-8 text-center">
-              <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-primary/10">
-                <CheckCircle2 className="size-8 text-primary" />
-              </div>
-              <DialogTitle className="mt-5 text-2xl font-bold">{t("success.title")}</DialogTitle>
-              <DialogDescription className="mt-2 text-sm">{t("success.body")}</DialogDescription>
-              <div className="mt-5 rounded-2xl bg-surface p-4">
-                <span className="text-xs text-muted-foreground">{t("success.ref")}</span>
-                <p className="text-lg font-bold tracking-widest">{bookingCode}</p>
-              </div>
-              <Button
-                variant="hero"
-                size="lg"
-                className="mt-6 w-full"
-                onClick={() => {
-                  reset();
-                  onOpenChange(false);
-                }}
-              >
-                {t("success.close")}
-              </Button>
-            </div>
-          ) : (
+    <>
+      <Dialog
+        open={open}
+        onOpenChange={(o) => {
+          if (!o) reset();
+          onOpenChange(o);
+        }}
+      >
+        <DialogContent className="max-h-[92vh] max-w-lg overflow-hidden rounded-3xl p-0">
+          <ScrollArea className="max-h-[92vh]">
             <form onSubmit={submit} className="p-6">
               <DialogHeader className="text-left">
                 <DialogTitle className="text-2xl font-bold">{t("checkout.title")}</DialogTitle>
                 <DialogDescription>{t("checkout.subtitle")}</DialogDescription>
               </DialogHeader>
-
-              {/* ── Error banner ── */}
-              {status === "error" && apiError && (
-                <div className="mt-4 flex items-start gap-3 rounded-2xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
-                  <AlertCircle className="mt-0.5 size-4 shrink-0" />
-                  <span>{apiError}</span>
-                </div>
-              )}
 
               <div className="mt-6 space-y-4">
                 {/* First + Last name */}
@@ -370,67 +284,80 @@ export function CheckoutDialog({
               </div>
 
               <Button
-                type={status === "error" ? "button" : "submit"}
+                type="submit"
                 variant="hero"
                 size="lg"
                 className="mt-6 w-full"
-                disabled={status === "paying"}
-                onClick={status === "error" ? () => setStatus("idle") : undefined}
               >
-                {status === "paying" ? (
-                  <>
-                    <Loader2 className="animate-spin" />
-                    {t("checkout.paying")}
-                  </>
-                ) : status === "error" ? (
-                  "Try again"
-                ) : (
-                  `${t("checkout.pay")} · ${formatRWF(deposit)}`
-                )}
+                {t("checkout.pay")} · {formatRWF(deposit)}
               </Button>
             </form>
-          )}
-        </ScrollArea>
-      </DialogContent>
+          </ScrollArea>
+        </DialogContent>
+      </Dialog>
 
-      {/* ── Payment method selector ── */}
-      <Dialog open={methodOpen} onOpenChange={setMethodOpen}>
-        <DialogContent className="max-w-md rounded-3xl">
-          <DialogHeader className="text-left">
-            <DialogTitle className="text-xl font-bold">{t("pay.title")}</DialogTitle>
-            <DialogDescription>
-              {t("pay.subtitle")} · {formatRWF(deposit)}
+      {/* ── Contact modal — Call + WhatsApp ── */}
+      <Dialog open={contactOpen} onOpenChange={(v) => !v && setContactOpen(false)}>
+        <DialogContent className="max-w-sm rounded-3xl border-border/60 p-0 overflow-hidden">
+          {/* Header */}
+          <div className="bg-ink px-6 py-6 text-center text-ink-foreground">
+            <DialogTitle className="text-xl font-bold">
+              Contact us to confirm
+            </DialogTitle>
+            <DialogDescription className="mt-1 text-sm text-ink-foreground/70">
+              Send us your booking details or give us a call
             </DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-3 sm:grid-cols-2">
+          </div>
+
+          {/* Cards */}
+          <div className="grid grid-cols-2 gap-4 p-6">
+            {/* Call card */}
+            <a
+              href={`tel:${COMPANY_PHONE}`}
+              className="group flex flex-col items-center gap-3 rounded-2xl border-2 border-border/70 bg-surface p-5 text-center transition-all hover:border-primary hover:bg-primary/5 hover:shadow-soft"
+            >
+              <span className="flex size-12 items-center justify-center rounded-2xl bg-primary/10 transition-colors group-hover:bg-primary/20">
+                <Phone className="size-6 text-primary" />
+              </span>
+              <span>
+                <span className="block text-sm font-bold">Call us</span>
+                <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                  {COMPANY_PHONE_DISPLAY}
+                </span>
+              </span>
+            </a>
+
+            {/* WhatsApp card */}
+            <a
+              href={`https://wa.me/${COMPANY_WHATSAPP}?text=${waMessage}`}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="group flex flex-col items-center gap-3 rounded-2xl border-2 border-border/70 bg-surface p-5 text-center transition-all hover:border-[#25D366] hover:bg-[#25D366]/5 hover:shadow-soft"
+            >
+              <span className="flex size-12 items-center justify-center rounded-2xl bg-[#25D366]/10 transition-colors group-hover:bg-[#25D366]/20">
+                <MessageCircle className="size-6 text-[#25D366]" />
+              </span>
+              <span>
+                <span className="block text-sm font-bold">WhatsApp</span>
+                <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                  Send booking
+                </span>
+              </span>
+            </a>
+          </div>
+
+          <div className="px-6 pb-6">
             <button
               type="button"
-              onClick={() => void payWith("mtn")}
-              className="flex flex-col items-center gap-3 rounded-2xl border-2 border-border/70 bg-surface p-5 transition-colors hover:border-primary"
+              onClick={() => setContactOpen(false)}
+              className="w-full rounded-2xl border border-border/70 py-2.5 text-sm font-semibold text-muted-foreground transition-colors hover:bg-surface"
             >
-              <img
-                src={MTN_MOMO_LOGO_URL}
-                alt="MTN Mobile Money"
-                className="h-14 w-auto max-w-40 object-contain"
-              />
-              <span className="text-sm font-bold">MTN Mobile Money</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => void payWith("airtel")}
-              className="flex flex-col items-center gap-3 rounded-2xl border-2 border-border/70 bg-surface p-5 transition-colors hover:border-primary"
-            >
-              <img
-                src={AIRTEL_LOGO_URL}
-                alt="Airtel Money"
-                className="h-14 w-auto max-w-40 object-contain"
-              />
-              <span className="text-sm font-bold">Airtel Money</span>
+              Close
             </button>
           </div>
         </DialogContent>
       </Dialog>
-    </Dialog>
+    </>
   );
 }
 
