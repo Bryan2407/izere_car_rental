@@ -145,7 +145,7 @@ export function IntentModal({ open, onClose }: Props) {
                   </span>
                   <span className="mt-1 block text-xs text-muted-foreground">
                     {isRw
-                      ? "Reba imodoka zigurishwa muri u Rwanda"
+                      ? "Reba imodoka zigurishwa mu Rwanda"
                       : "Browse vehicles available for purchase in Rwanda"}
                   </span>
                 </span>
