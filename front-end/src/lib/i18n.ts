@@ -24,7 +24,7 @@ const dictionary = {
     "hero.subtitle":
       "Clean, well-maintained vehicles delivered anywhere in Kigali. Book in under two minutes with only a 20% deposit. Welcome, Izere car rental has got you.",
     "hero.stat1": "Verified vehicles",
-    "hero.stat2": "Free Kigali delivery",
+    "hero.stat2": "We delivery a car every where you are",
     "hero.stat3": "24/7 road support",
     "hero.stat4": "Trusted service",
     "hero.stat5": "Fair pricing",
@@ -146,14 +146,14 @@ const dictionary = {
     "hero.subtitle":
       "Imodoka zisukuye kandi zifite ubuziranenge, zigezwa aho uri hose i Kigali. Kwiyandikisha bifata iminota ibiri, wishyura gusa 20%, Wihendwa , Izere car rental Yabikemuye.",
     "hero.stat1": "Imodoka zizewe",
-    "hero.stat2": "Kugeza ku buntu i Kigali",
+    "hero.stat2": "Tukugezaho imodoka aho uri hose",
     "hero.stat3": "Ubufasha 24/7",
     "hero.stat4": "Serivisi yizewe",
     "hero.stat5": "Igiciro cyiza",
 
     "search.location": "Aho uzafatira imodoka",
     "search.locationPh": "Twagezayo imodoka he?",
-    "search.standard": "Kugeza bisanzwe (Ku buntu)",
+    "search.standard": "Ku kugezaho imodoka(Ku buntu",
     "search.premium": "Kugeza kure (+25,000 Frw)",
     "search.free": "Ku buntu",
     "search.errLocation": "Banza uhitemo aho uzafatira imodoka.",
