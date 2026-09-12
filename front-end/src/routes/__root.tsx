@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
@@ -128,6 +129,10 @@ function RootShell({ children }: { children: ReactNode }) {
 function LanguageGate() {
   const { lang, setLang } = useLanguage();
   const [intentOpen, setIntentOpen] = useState(false);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+
+  // Never show the language/intent modals on admin routes
+  const isAdminRoute = pathname.startsWith("/admin");
 
   const INTENT_KEY = "izere.intent";
 
@@ -141,6 +146,8 @@ function LanguageGate() {
       setIntentOpen(true);
     }
   }
+
+  if (isAdminRoute) return null;
 
   return (
     <>
