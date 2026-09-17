@@ -1,8 +1,20 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/SiteHeader";
 import { PageBackButton } from "@/components/PageBackButton";
 import { SiteFooter } from "@/components/SiteFooter";
 import { useLanguage } from "@/lib/language-context";
+
+const SITE_URL = "https://izerecarrental.com";
+const PAGE_URL = `${SITE_URL}/policies`;
+
+const BREADCRUMB_SCHEMA = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
+    { "@type": "ListItem", position: 2, name: "Policies & Terms", item: PAGE_URL },
+  ],
+});
 
 export const Route = createFileRoute("/policies")({
   head: () => ({
@@ -11,16 +23,16 @@ export const Route = createFileRoute("/policies")({
       {
         name: "description",
         content:
-          "Terms & conditions, privacy, booking, cancellation, refund and deposit policies plus customer responsibilities for Izere Car Rental.",
+          "Terms & conditions, privacy, booking, cancellation, refund and deposit policies plus customer responsibilities for Izere Car Rental in Rwanda.",
       },
       { property: "og:title", content: "Policies & Terms — Izere Car Rental" },
       {
         property: "og:description",
         content:
-          "Read the booking, cancellation, refund and deposit policies that apply to every Izere Car Rental reservation.",
+          "Read the booking, cancellation, refund and deposit policies that apply to every Izere Car Rental reservation in Rwanda.",
       },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:url", content: PAGE_URL },
+      { name: "canonical", content: PAGE_URL },
     ],
   }),
   component: PoliciesPage,
@@ -173,6 +185,12 @@ function PoliciesPage() {
     <div className="flex min-h-screen flex-col bg-background">
       <SiteHeader />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12 sm:px-6 sm:py-16">
+        {/* Breadcrumbs */}
+        <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Link to="/" className="hover:text-foreground transition-colors">Home</Link>
+          <span aria-hidden>/</span>
+          <span className="text-foreground font-medium">Policies &amp; Terms</span>
+        </nav>
         <PageBackButton />
         <h1 className="font-display text-3xl font-bold text-foreground sm:text-4xl">{c.title}</h1>
         <p className="mt-4 text-base leading-relaxed text-muted-foreground">{c.intro}</p>
@@ -192,8 +210,25 @@ function PoliciesPage() {
             </section>
           ))}
         </div>
+
+        {/* Internal links */}
+        <div className="mt-12 flex flex-wrap gap-4 border-t border-border/60 pt-8 text-sm">
+          <Link to="/" className="text-primary font-semibold underline-offset-2 hover:underline">
+            ← Back to home
+          </Link>
+          <Link to="/about" className="text-muted-foreground underline-offset-2 hover:underline hover:text-foreground">
+            About Us
+          </Link>
+          <Link to="/cars-for-sale" className="text-muted-foreground underline-offset-2 hover:underline hover:text-foreground">
+            Cars for Sale
+          </Link>
+        </div>
       </main>
       <SiteFooter />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: BREADCRUMB_SCHEMA }}
+      />
     </div>
   );
 }

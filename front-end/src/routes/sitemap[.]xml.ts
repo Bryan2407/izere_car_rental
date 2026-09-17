@@ -1,8 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type {} from "@tanstack/react-start";
 
-// TODO: replace with your project URL once a project name or custom domain is set.
-const BASE_URL = "";
+const BASE_URL = "https://izerecarrental.com";
 
 interface SitemapEntry {
   path: string;
@@ -15,7 +14,14 @@ export const Route = createFileRoute("/sitemap.xml")({
   server: {
     handlers: {
       GET: async () => {
-        const entries: SitemapEntry[] = [{ path: "/", changefreq: "weekly", priority: "1.0" }];
+        const today = new Date().toISOString().slice(0, 10);
+        const entries: SitemapEntry[] = [
+          { path: "/", changefreq: "daily", priority: "1.0", lastmod: today },
+          { path: "/cars", changefreq: "daily", priority: "0.9", lastmod: today },
+          { path: "/cars-for-sale", changefreq: "daily", priority: "0.9", lastmod: today },
+          { path: "/about", changefreq: "monthly", priority: "0.7", lastmod: today },
+          { path: "/policies", changefreq: "monthly", priority: "0.5", lastmod: today },
+        ];
 
         const urls = entries.map((e) =>
           [

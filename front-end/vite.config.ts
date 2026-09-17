@@ -12,4 +12,34 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  vite: {
+    build: {
+      // No source maps in production — reduces bundle size and avoids leaking source
+      sourcemap: false,
+      // Improve chunk splitting for better caching
+      rollupOptions: {
+        output: {
+          manualChunks: (id) => {
+            // Vendor: react core
+            if (id.includes("node_modules/react") || id.includes("node_modules/react-dom")) {
+              return "vendor-react";
+            }
+            // Vendor: tanstack
+            if (id.includes("node_modules/@tanstack")) {
+              return "vendor-tanstack";
+            }
+            // Vendor: radix-ui (large — split out)
+            if (id.includes("node_modules/@radix-ui")) {
+              return "vendor-radix";
+            }
+            // Vendor: recharts (admin only — split out)
+            if (id.includes("node_modules/recharts") || id.includes("node_modules/d3")) {
+              return "vendor-charts";
+            }
+            // Everything else stays in default chunks
+          },
+        },
+      },
+    },
+  },
 });

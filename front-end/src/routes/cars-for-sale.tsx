@@ -31,12 +31,16 @@ import { useLanguage } from "@/lib/language-context";
 export const Route = createFileRoute("/cars-for-sale")({
   head: () => ({
     meta: [
-      { title: "Cars for Sale — Izere Car Rental Rwanda" },
+      { title: "Cars for Sale in Rwanda — Izere Car Rental" },
       {
         name: "description",
         content:
-          "Browse quality vehicles for sale across Rwanda. Filter by brand, price, fuel type and more.",
+          "Browse quality pre-owned vehicles for sale across Rwanda. Filter by brand, price, fuel type and transmission. Kigali and nationwide.",
       },
+      { property: "og:title", content: "Cars for Sale in Rwanda — Izere Car Rental" },
+      { property: "og:description", content: "Quality pre-owned vehicles for sale in Rwanda. Browse SUVs, sedans and more with transparent pricing." },
+      { property: "og:url", content: "https://izerecarrental.com/cars-for-sale" },
+      { name: "canonical", content: "https://izerecarrental.com/cars-for-sale" },
     ],
   }),
   component: CarsForSalePage,
@@ -512,6 +516,13 @@ function CarsForSalePage() {
             {isRw ? "Subira ahabanza" : "Back to home"}
           </Link>
         </Button>
+
+        {/* Breadcrumbs */}
+        <nav aria-label="Breadcrumb" className="mb-3 flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Link to="/" className="hover:text-foreground transition-colors">Home</Link>
+          <span aria-hidden>/</span>
+          <span className="text-foreground font-medium">{isRw ? "Imodoka Zigurishwa" : "Cars for Sale"}</span>
+        </nav>
 
         <h1 className="text-2xl font-extrabold sm:text-3xl">
           {isRw ? "Imodoka Zigurishwa" : "Cars for Sale"}

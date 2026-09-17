@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { BadgeCheck, Headphones, MapPin, ShieldCheck, Tag } from "lucide-react";
 
 import heroImage from "@/assets/hero-rwanda.jpg";
@@ -7,6 +7,26 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { useLanguage } from "@/lib/language-context";
 
+const SITE_URL = "https://izerecarrental.com";
+
+const WEBSITE_SCHEMA = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "@id": `${SITE_URL}/#website`,
+  name: "Izere Car Rental",
+  url: SITE_URL,
+  description:
+    "Rent clean, verified cars across Rwanda with only a 20% reservation deposit. Self-drive and chauffeur rentals delivered anywhere in Kigali.",
+  potentialAction: {
+    "@type": "SearchAction",
+    target: {
+      "@type": "EntryPoint",
+      urlTemplate: `${SITE_URL}/cars?from={from}&to={to}`,
+    },
+    "query-input": "required name=from name=to",
+  },
+});
+
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
@@ -14,7 +34,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Rent clean, verified cars across Rwanda. Pick your location, dates and times, and reserve with only a 20% deposit.",
+          "Rent clean, verified cars across Rwanda. Pick your location, dates and times, and reserve with only a 20% deposit. Self-drive and chauffeur rentals in Kigali.",
       },
       { property: "og:title", content: "Izere Car Rental — Car Rental in Rwanda" },
       {
@@ -22,8 +42,8 @@ export const Route = createFileRoute("/")({
         content:
           "Self-drive and chauffeur car rental in Kigali and across Rwanda. Book in two minutes with a 20% reservation deposit.",
       },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
+      { property: "og:url", content: SITE_URL },
+      { name: "canonical", content: SITE_URL },
     ],
   }),
   component: HomePage,
@@ -73,18 +93,32 @@ function HomePage() {
               </li>
             ))}
           </ul>
+          {/* Internal links for mobile */}
+          <nav className="mt-8 flex flex-wrap gap-3 text-sm" aria-label="Quick links">
+            <Link to="/cars-for-sale" className="font-semibold text-primary underline-offset-2 hover:underline">
+              Cars for Sale
+            </Link>
+            <Link to="/about" className="text-muted-foreground underline-offset-2 hover:underline hover:text-foreground">
+              About Us
+            </Link>
+            <Link to="/policies" className="text-muted-foreground underline-offset-2 hover:underline hover:text-foreground">
+              Policies
+            </Link>
+          </nav>
         </main>
       </div>
 
       {/* Desktop / tablet: full hero. */}
       <div className="hidden md:block">
         <SiteHeader variant="overlay" />
-        <section className="relative isolate">
+        <section className="relative isolate" aria-label="Hero">
           <img
             src={heroImage}
             alt="SUV parked on a hilltop road overlooking the green hills of Rwanda"
             width={1920}
             height={1088}
+            fetchPriority="high"
+            decoding="async"
             className="absolute inset-0 -z-10 size-full object-cover"
           />
           <div className="gradient-hero-overlay absolute inset-0 -z-10" />
@@ -98,7 +132,6 @@ function HomePage() {
                 {t("hero.title")}
               </h1>
               <p className="mt-4 max-w-xl text-lg text-ink-foreground/80">{t("hero.subtitle")}</p>
-
             </div>
 
             <ul className="animate-rise mt-7 flex flex-wrap gap-x-6 gap-y-3 text-lg font-medium text-ink-foreground/85">
@@ -120,6 +153,12 @@ function HomePage() {
       </div>
 
       <SiteFooter />
+
+      {/* WebSite schema */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: WEBSITE_SCHEMA }}
+      />
     </div>
   );
 }

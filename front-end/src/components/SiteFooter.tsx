@@ -7,7 +7,7 @@ const COMPANY_EMAIL = "izererental@gmail.com";
 const INSTAGRAM_URL = "https://www.instagram.com/izere_car_rental_rwanda/";
 
 export function SiteFooter() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
 
   return (
     <footer className="mt-auto border-t border-border bg-ink text-ink-foreground">
@@ -35,6 +35,16 @@ export function SiteFooter() {
               {t("footer.company")}
             </h4>
             <ul className="mt-4 space-y-2.5 text-sm">
+              <li>
+                <Link to="/" className="text-ink-foreground/80 transition-colors hover:text-gold">
+                  {t("brand.name")}
+                </Link>
+              </li>
+              <li>
+                <Link to="/cars-for-sale" className="text-ink-foreground/80 transition-colors hover:text-gold">
+                  {lang === "rw" ? "Imodoka Zigurishwa" : "Cars for Sale"}
+                </Link>
+              </li>
               <li>
                 <Link to="/about" className="text-ink-foreground/80 transition-colors hover:text-gold">
                   {t("footer.about")}
@@ -75,9 +85,8 @@ export function SiteFooter() {
 
         <div className="mt-10 flex flex-col gap-2 border-t border-ink-foreground/15 pt-6 text-xs text-ink-foreground/60 sm:flex-row sm:items-center sm:justify-between">
           <p className="min-w-0">
-            © 2026 {t("brand.name")}. {t("footer.rights")}
+            © {new Date().getFullYear()} {t("brand.name")}. {t("footer.rights")}
           </p>
-          <p className="shrink-0">{t("footer.note")}</p>
         </div>
       </div>
     </footer>

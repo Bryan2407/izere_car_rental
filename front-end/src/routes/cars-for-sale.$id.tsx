@@ -20,7 +20,16 @@ import { useLanguage } from "@/lib/language-context";
 
 export const Route = createFileRoute("/cars-for-sale/$id")({
   head: () => ({
-    meta: [{ title: "Car details — Izere Car Rental Rwanda" }],
+    meta: [
+      { title: "Vehicle Details — Izere Car Rental Rwanda" },
+      {
+        name: "description",
+        content:
+          "View full details, specifications and pricing for this vehicle for sale with Izere Car Rental in Rwanda.",
+      },
+      { property: "og:title", content: "Vehicle for Sale — Izere Car Rental" },
+      { name: "canonical", content: "https://izerecarrental.com/cars-for-sale" },
+    ],
   }),
   component: CarSaleDetailPage,
 });
@@ -115,6 +124,17 @@ function CarSaleDetailPage() {
           </Link>
         </Button>
 
+        {/* Breadcrumbs */}
+        <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Link to="/" className="hover:text-foreground transition-colors">Home</Link>
+          <span aria-hidden>/</span>
+          <Link to="/cars-for-sale" className="hover:text-foreground transition-colors">
+            {isRw ? "Imodoka Zigurishwa" : "Cars for Sale"}
+          </Link>
+          <span aria-hidden>/</span>
+          <span className="text-foreground font-medium">{displayName}</span>
+        </nav>
+
         <div className="grid gap-8 lg:grid-cols-[1fr_400px]">
 
           {/* ── Left: images ── */}
@@ -124,6 +144,8 @@ function CarSaleDetailPage() {
                 <img
                   src={resolveApiAssetUrl(currentImg.url)}
                   alt={displayName}
+                  loading="lazy"
+                  decoding="async"
                   className="size-full object-cover"
                 />
               ) : (
@@ -223,7 +245,7 @@ function CarSaleDetailPage() {
                   : "Contact us to get more information or arrange a viewing."}
               </p>
               <a
-                href="tel:+250788000000"
+                href="tel:+250783853498"
                 className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary font-bold text-sm text-primary-foreground transition-colors hover:bg-primary/90"
               >
                 <Phone className="size-4" />

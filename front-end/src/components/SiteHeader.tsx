@@ -35,7 +35,18 @@ export function SiteHeader({
         </Link>
 
         {/* Public nav */}
-        <nav className="hidden items-center gap-1 sm:flex">
+        <nav className="hidden items-center gap-1 sm:flex" aria-label="Main navigation">
+          <Link
+            to="/"
+            className={cn(
+              "rounded-full px-3 py-1.5 text-xs font-semibold transition-colors",
+              overlay
+                ? "text-ink-foreground/80 hover:text-ink-foreground"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {lang === "rw" ? "Ahabanza" : "Home"}
+          </Link>
           <Link
             to="/cars-for-sale"
             className={cn(
@@ -46,6 +57,17 @@ export function SiteHeader({
             )}
           >
             {lang === "rw" ? "Imodoka Zigurishwa" : "Cars for Sale"}
+          </Link>
+          <Link
+            to="/about"
+            className={cn(
+              "rounded-full px-3 py-1.5 text-xs font-semibold transition-colors",
+              overlay
+                ? "text-ink-foreground/80 hover:text-ink-foreground"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {lang === "rw" ? "Ibyerekeye" : "About"}
           </Link>
         </nav>
 

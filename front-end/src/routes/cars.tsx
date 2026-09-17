@@ -39,12 +39,17 @@ export const Route = createFileRoute("/cars")({
   }),
   head: () => ({
     meta: [
-      { title: "Available Cars — Izere Car Rental Rwanda" },
+      { title: "Available Cars for Rent — Izere Car Rental Rwanda" },
       {
         name: "description",
         content:
-          "Browse vehicles available for your selected pickup location, dates and times. SUVs, sedans and minibuses across Rwanda.",
+          "Browse SUVs, sedans and minibuses available for your selected dates and pickup location across Rwanda. Reserve with only a 20% deposit.",
       },
+      { property: "og:title", content: "Available Cars for Rent — Izere Car Rental" },
+      { property: "og:description", content: "Browse available vehicles for your rental dates in Rwanda. Self-drive and chauffeur options." },
+      { property: "og:url", content: "https://izerecarrental.com/cars" },
+      { name: "canonical", content: "https://izerecarrental.com/cars" },
+      { name: "robots", content: "noindex, follow" },
     ],
   }),
   component: CarsPage,
@@ -165,6 +170,12 @@ function CarsPage() {
       <SiteHeader variant="solid" />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-20 pt-6 sm:px-6">
+        {/* Breadcrumbs */}
+        <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Link to="/">Home</Link>
+          <span aria-hidden>/</span>
+          <span className="text-foreground font-medium">Available Cars</span>
+        </nav>
         <Button asChild variant="soft" className="mb-6">
           <Link to="/">
             <ArrowLeft className="size-4" />
