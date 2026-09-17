@@ -11,7 +11,7 @@ import type { Lang } from "@/lib/i18n";
 
 export type Localized = Record<Lang, string>;
 
-export type RentalType = "self-drive" | "with-driver";
+export type RentalType = "self-drive" | "with-driver" | "both";
 
 export type Car = {
   id: string;

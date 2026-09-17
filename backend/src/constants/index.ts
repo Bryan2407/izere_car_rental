@@ -39,6 +39,7 @@ export type SaleStatus = (typeof SALE_STATUS)[keyof typeof SALE_STATUS];
 export const RENTAL_TYPE = {
   SELF_DRIVE: 'self_drive',
   WITH_DRIVER: 'with_driver',
+  BOTH: 'both',
 } as const;
 
 export type RentalType = (typeof RENTAL_TYPE)[keyof typeof RENTAL_TYPE];

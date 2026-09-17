@@ -19,7 +19,7 @@ export const createVehicleSchema = z.object({
   seats: z.number().int().min(1).max(20),
   doors: z.number().int().min(1).max(8),
   description: z.string().max(2000).trim().optional(),
-  rentalType: z.enum([RENTAL_TYPE.SELF_DRIVE, RENTAL_TYPE.WITH_DRIVER]),
+  rentalType: z.enum([RENTAL_TYPE.SELF_DRIVE, RENTAL_TYPE.WITH_DRIVER, RENTAL_TYPE.BOTH]),
   plateNumber: z.string().min(1, 'Plate number is required').max(20).toUpperCase().trim(),
   color: z.string().max(30).trim().optional(),
   mileage: z.number().min(0).optional(),
@@ -57,7 +57,7 @@ export const vehicleQuerySchema = z.object({
       VEHICLE_STATUS.UNAVAILABLE,
     ])
     .optional(),
-  rentalType: z.enum([RENTAL_TYPE.SELF_DRIVE, RENTAL_TYPE.WITH_DRIVER]).optional(),
+  rentalType: z.enum([RENTAL_TYPE.SELF_DRIVE, RENTAL_TYPE.WITH_DRIVER, RENTAL_TYPE.BOTH]).optional(),
   transmission: z.enum([TRANSMISSION_TYPE.AUTOMATIC, TRANSMISSION_TYPE.MANUAL]).optional(),
   fuelType: z
     .enum([FUEL_TYPE.PETROL, FUEL_TYPE.DIESEL, FUEL_TYPE.ELECTRIC, FUEL_TYPE.HYBRID])

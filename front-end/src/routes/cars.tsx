@@ -63,7 +63,7 @@ function apiVehicleToCar(v: ApiVehicle, lang: Lang): Car {
 
   return {
     id: v.id,
-    rentalType: v.rentalType === "with_driver" ? "with-driver" : "self-drive",
+    rentalType: v.rentalType === "with_driver" ? "with-driver" : v.rentalType === "both" ? "both" : "self-drive",
     name,
     pricePerDay: v.dailyPrice,
     transmission: { en: v.transmission, rw: v.transmission },

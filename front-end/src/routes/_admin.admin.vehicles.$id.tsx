@@ -123,7 +123,7 @@ function VehicleDetailPage() {
 
           <div className="p-5">
             <div className="flex flex-wrap items-center gap-3">
-              <RentalTypeBadge type={vehicle.rentalType === "with_driver" ? "with-driver" : "self-drive"} />
+              <RentalTypeBadge type={vehicle.rentalType === "with_driver" ? "with-driver" : vehicle.rentalType === "both" ? "both" : "self-drive"} />
               <VehicleStatusPill status={vehicle.status as "available" | "rented" | "maintenance" | "reserved"} />
               <span className="ml-auto text-lg font-extrabold text-primary">
                 {formatRWF(vehicle.dailyPrice)}{" "}

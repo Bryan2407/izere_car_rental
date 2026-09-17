@@ -223,7 +223,7 @@ export type ApiVehicle = {
   doors: number;
   images: Array<{ url: string; publicId: string; isPrimary: boolean }>;
   description?: string;
-  rentalType: "self_drive" | "with_driver";
+  rentalType: "self_drive" | "with_driver" | "both";
   status: string;
   plateNumber: string;
   color?: string;

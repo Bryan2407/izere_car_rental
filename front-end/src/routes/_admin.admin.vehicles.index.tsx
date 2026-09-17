@@ -170,7 +170,7 @@ function VehiclesPage() {
                   )}
                   <div className="absolute left-3 top-3">
                     <RentalTypeBadge
-                      type={v.rentalType === "with_driver" ? "with-driver" : "self-drive"}
+                      type={v.rentalType === "with_driver" ? "with-driver" : v.rentalType === "both" ? "both" : "self-drive"}
                       size="sm"
                     />
                   </div>
@@ -318,7 +318,8 @@ function VehicleFormDialog({
   isLoadingCategories: boolean;
 }) {
   const [rentalType, setRentalType] = useState<RentalType>(
-    vehicle?.rentalType === "with_driver" ? "with-driver" : "self-drive",
+    vehicle?.rentalType === "with_driver" ? "with-driver" :
+    vehicle?.rentalType === "both" ? "both" : "self-drive",
   );
   const [fuelType, setFuelType] = useState(vehicle?.fuelType ?? "petrol");
   const [transmission, setTransmission] = useState(vehicle?.transmission ?? "automatic");
@@ -337,7 +338,10 @@ function VehicleFormDialog({
     }
     setFuelType(vehicle?.fuelType ?? "petrol");
     setTransmission(vehicle?.transmission ?? "automatic");
-    setRentalType(vehicle?.rentalType === "with_driver" ? "with-driver" : "self-drive");
+    setRentalType(
+      vehicle?.rentalType === "with_driver" ? "with-driver" :
+      vehicle?.rentalType === "both" ? "both" : "self-drive",
+    );
     const existingCategory = categories.find(
       (category) => category.id === vehicle?.categoryId || category.name === vehicle?.category,
     );
@@ -372,7 +376,7 @@ function VehicleFormDialog({
       seats: Number(fd.get("seats")),
       doors: Number(fd.get("doors")),
       plateNumber: String(fd.get("plateNumber") ?? "").toUpperCase().trim(),
-      rentalType: rentalType === "with-driver" ? "with_driver" : "self_drive",
+      rentalType: rentalType === "with-driver" ? "with_driver" : rentalType === "both" ? "both" : "self_drive",
       // New fields
       luggage: Number(fd.get("luggage") || 0),
       categoryId: categoryId || undefined,
@@ -548,8 +552,8 @@ function VehicleFormDialog({
           {/* Rental type */}
           <div className="space-y-2 rounded-2xl border border-border/70 bg-surface/60 p-4">
             <Label>Rental type</Label>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {(["self-drive", "with-driver"] as RentalType[]).map((rt) => (
+            <div className="grid gap-2 sm:grid-cols-3">
+              {(["self-drive", "with-driver", "both"] as RentalType[]).map((rt) => (
                 <button
                   key={rt}
                   type="button"
@@ -558,10 +562,19 @@ function VehicleFormDialog({
                     rentalType === rt ? "border-primary bg-background" : "border-transparent bg-background/60"
                   }`}
                 >
-                  <RentalTypeBadge type={rt} size="sm" />
+                  {rt === "both" ? (
+                    <span className="text-xs font-bold uppercase tracking-wide text-foreground">Both</span>
+                  ) : (
+                    <RentalTypeBadge type={rt} size="sm" />
+                  )}
                 </button>
               ))}
             </div>
+            {rentalType === "both" && (
+              <p className="text-[11px] text-muted-foreground">
+                Customers will see both "Self Drive" and "With Driver" options for this vehicle.
+              </p>
+            )}
           </div>
 
           <Button type="submit" className="w-full rounded-xl" disabled={saving}>

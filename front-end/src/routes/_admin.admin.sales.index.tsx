@@ -5,6 +5,7 @@ import {
   Car,
   ExternalLink,
   ImagePlus,
+  Images,
   Loader2,
   MoreHorizontal,
   Pencil,
@@ -218,6 +219,11 @@ function SaleListingCard({
                   <Pencil className="size-4" /> Edit
                 </DropdownMenuItem>
               </EditListingDialog>
+              <ManageImagesDialog car={car} onUpdated={onUpdated}>
+                <DropdownMenuItem onSelect={(e) => e.preventDefault()}>
+                  <Images className="size-4" /> Manage images
+                </DropdownMenuItem>
+              </ManageImagesDialog>
               <DropdownMenuItem onClick={onToggleFeatured}>
                 {car.featured
                   ? <><StarOff className="size-4" /> Remove featured</>
@@ -255,6 +261,85 @@ function SaleListingCard({
         </span>
       </div>
     </Card>
+  );
+}
+
+// ── Manage Images dialog (set primary image) ─────────────────────────────────
+
+function ManageImagesDialog({
+  car,
+  onUpdated,
+  children,
+}: {
+  car: ApiCarSale;
+  onUpdated: () => void;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const qc = useQueryClient();
+
+  const setPrimary = useMutation({
+    mutationFn: (publicId: string) => carSalesApi.setPrimaryImage(car.id, publicId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["car-sales"] });
+      onUpdated();
+      toast.success("Primary image updated.");
+    },
+    onError: () => toast.error("Failed to set primary image."),
+  });
+
+  const displayName = `${car.year} ${car.brand} ${car.model ?? car.vehicleModel ?? ""}`.trim();
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>{children}</DialogTrigger>
+      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Manage images — {displayName}</DialogTitle>
+        </DialogHeader>
+
+        {car.images.length === 0 ? (
+          <div className="flex aspect-video items-center justify-center rounded-2xl bg-surface text-sm text-muted-foreground">
+            No images uploaded yet.
+          </div>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {car.images.map((img, i) => (
+              <figure key={img.publicId} className="overflow-hidden rounded-xl border border-border/70 bg-background">
+                <img
+                  src={resolveApiAssetUrl(img.url)}
+                  alt={`${displayName} photo ${i + 1}`}
+                  className="aspect-[4/3] w-full object-cover"
+                />
+                <figcaption className="flex items-center justify-between gap-2 p-2">
+                  {img.isPrimary ? (
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-primary">
+                      <Star className="size-3 fill-current" /> Primary
+                    </span>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">Image</span>
+                  )}
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={img.isPrimary ? "soft" : "outline"}
+                    disabled={img.isPrimary || setPrimary.isPending}
+                    onClick={() => setPrimary.mutate(img.publicId)}
+                  >
+                    {setPrimary.isPending && setPrimary.variables === img.publicId ? (
+                      <Loader2 className="size-3 animate-spin" />
+                    ) : (
+                      <Star className="size-3" />
+                    )}
+                    {img.isPrimary ? "Primary" : "Set primary"}
+                  </Button>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
 
