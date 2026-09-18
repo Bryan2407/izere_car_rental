@@ -34,6 +34,7 @@ export const Route = createFileRoute("/about")({
       { property: "og:url", content: PAGE_URL },
       { name: "canonical", content: PAGE_URL },
     ],
+    scripts: [{ type: "application/ld+json", children: BREADCRUMB_SCHEMA }],
   }),
   component: AboutPage,
 });
@@ -175,10 +176,6 @@ function AboutPage() {
         </div>
       </main>
       <SiteFooter />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: BREADCRUMB_SCHEMA }}
-      />
     </div>
   );
 }

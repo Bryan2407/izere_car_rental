@@ -166,6 +166,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "icon", href: "/favicon.png", type: "image/png" },
       { rel: "canonical", href: SITE_URL },
     ],
+    // JSON-LD via the head() API so TanStack Start includes it in the SSR shell
+    // correctly — avoids dangerouslySetInnerHTML in RootShell which causes #418
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: LOCAL_BUSINESS_SCHEMA,
+      },
+    ],
   }),
 
   shellComponent: RootShell,
@@ -179,11 +187,6 @@ function RootShell({ children }: { children: ReactNode }) {
     <html lang="en">
       <head>
         <HeadContent />
-        {/* Local Business structured data */}
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: LOCAL_BUSINESS_SCHEMA }}
-        />
       </head>
       <body>
         {children}

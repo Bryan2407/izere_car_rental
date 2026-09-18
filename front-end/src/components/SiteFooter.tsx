@@ -85,7 +85,7 @@ export function SiteFooter() {
 
         <div className="mt-10 flex flex-col gap-2 border-t border-ink-foreground/15 pt-6 text-xs text-ink-foreground/60 sm:flex-row sm:items-center sm:justify-between">
           <p className="min-w-0">
-            © {new Date().getFullYear()} {t("brand.name")}. {t("footer.rights")}
+            © 2026 {t("brand.name")}. {t("footer.rights")}
           </p>
         </div>
       </div>

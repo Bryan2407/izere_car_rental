@@ -45,6 +45,13 @@ export const Route = createFileRoute("/")({
       { property: "og:url", content: SITE_URL },
       { name: "canonical", content: SITE_URL },
     ],
+    // WebSite schema via head() API — SSR-safe, no dangerouslySetInnerHTML in body
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: WEBSITE_SCHEMA,
+      },
+    ],
   }),
   component: HomePage,
 });
@@ -153,12 +160,6 @@ function HomePage() {
       </div>
 
       <SiteFooter />
-
-      {/* WebSite schema */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: WEBSITE_SCHEMA }}
-      />
     </div>
   );
 }
